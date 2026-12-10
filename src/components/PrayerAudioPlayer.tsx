@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ListVideo,
+  Music,
   Pause,
   Play,
   SlidersHorizontal,
@@ -26,8 +28,21 @@ interface PrayerAudioPlayerProps {
   spokenText: string;
   /** Whether there is a next step to advance to when auto-advance is enabled */
   canAdvance: boolean;
-  /** Advances to the next bead (or closing prayer) when continuous recitation finishes a bead */
+  /** Advances to the next bead (or closing prayer / next part in play-all mode) */
   onAdvanceNext: () => void;
+  /** True when Rosary mode (shows Play Single / Play All + Relaxing Music checkbox) */
+  isRosaryMode?: boolean;
+  /** True when full automatic multi-part playback (including 30-min silence) is active */
+  playAllActive?: boolean;
+  /** Incremented by parent when entering a new part automatically in Play All mode */
+  autoStartToken?: number;
+  /** Starts automatic playback of all parts including 30-min silence */
+  onStartPlayAll?: () => void;
+  /** Stops Play All mode */
+  onStopPlayAll?: () => void;
+  /** Relaxing music toggle for Silence part */
+  relaxingMusicEnabled?: boolean;
+  onToggleRelaxingMusic?: (enabled: boolean) => void;
 }
 
 const RATE_OPTIONS = [0.78, 0.9, 1.0, 1.12];
@@ -72,6 +87,13 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
   spokenText,
   canAdvance,
   onAdvanceNext,
+  isRosaryMode = true,
+  playAllActive = false,
+  autoStartToken = 0,
+  onStartPlayAll,
+  onStopPlayAll,
+  relaxingMusicEnabled = false,
+  onToggleRelaxingMusic,
 }) => {
   const pack = LANGUAGE_PACKS[language];
   const supported = isTtsSupported();
@@ -156,6 +178,9 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
     setIsPlaying(false);
     setIsPaused(false);
     prayerTts.stop();
+    if (playAllActive) {
+      onStopPlayAll?.();
+    }
   };
 
   const speakCurrentStep = (textToSpeak: string, forStepKey: string) => {
@@ -204,8 +229,24 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepKey, spokenText, isPlaying, isPaused]);
 
-  const handlePlayPause = () => {
+  // Auto-start recitation when Play All switches to a new part (e.g. from Silence -> Luminous)
+  const lastAutoTokenRef = useRef<number>(autoStartToken);
+  useEffect(() => {
+    if (autoStartToken > 0 && autoStartToken !== lastAutoTokenRef.current) {
+      lastAutoTokenRef.current = autoStartToken;
+      continuousActiveRef.current = true;
+      setAutoAdvance(true);
+      autoAdvanceRef.current = true;
+      speakCurrentStep(spokenText, stepKey);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStartToken]);
+
+  const handlePlaySingle = () => {
     if (!supported) return;
+    if (playAllActive) {
+      onStopPlayAll?.();
+    }
     if (isPlaying && !isPaused) {
       clearPendingAdvance();
       prayerTts.pause();
@@ -221,6 +262,25 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
     speakCurrentStep(spokenText, stepKey);
   };
 
+  const handlePlayAllClick = () => {
+    if (!supported) return;
+    if (playAllActive && isPlaying && !isPaused) {
+      clearPendingAdvance();
+      prayerTts.pause();
+      setIsPaused(true);
+      return;
+    }
+    if (playAllActive && isPlaying && isPaused) {
+      prayerTts.resume();
+      setIsPaused(false);
+      return;
+    }
+    setAutoAdvance(true);
+    autoAdvanceRef.current = true;
+    continuousActiveRef.current = true;
+    onStartPlayAll?.();
+  };
+
   if (!supported) {
     return (
       <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-950/50 px-3.5 py-2.5 text-xs text-stone-500 dark:text-stone-400">
@@ -231,19 +291,20 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
 
   return (
     <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/80 dark:bg-stone-950/55 p-3 space-y-2.5">
-      {/* Main compact playback bar */}
+      {/* Main compact playback bar with Single Part & All Parts buttons */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          {/* Przycisk 1: Odtwórz pojedynczą część */}
           <button
             type="button"
-            onClick={handlePlayPause}
+            onClick={handlePlaySingle}
             className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
-              isPlaying && !isPaused
+              isPlaying && !isPaused && !playAllActive
                 ? 'bg-amber-700 text-white hover:bg-amber-800 dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400'
-                : 'bg-stone-900 text-stone-50 hover:bg-stone-800 dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400'
+                : 'bg-stone-900 text-stone-50 hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-stone-200'
             }`}
           >
-            {isPlaying && !isPaused ? (
+            {isPlaying && !isPaused && !playAllActive ? (
               <>
                 <Pause className="w-3.5 h-3.5" />
                 {pack.tts.pause}
@@ -251,12 +312,54 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
             ) : (
               <>
                 <Play className="w-3.5 h-3.5" />
-                {isPaused ? pack.tts.resume : pack.tts.play}
+                {isPaused && !playAllActive
+                  ? pack.tts.resume
+                  : language === 'pl'
+                  ? 'Odtwórz część'
+                  : language === 'la'
+                  ? 'Recita partem'
+                  : 'Play Part'}
               </>
             )}
           </button>
 
-          {isPlaying && (
+          {/* Przycisk 2: Odtwórz wszystkie części automatycznie (+ 30 min ciszy) */}
+          {isRosaryMode && onStartPlayAll && (
+            <button
+              type="button"
+              onClick={handlePlayAllClick}
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                playAllActive && isPlaying && !isPaused
+                  ? 'bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-stone-950'
+                  : 'bg-amber-700 text-white hover:bg-amber-800 dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400'
+              }`}
+              title={
+                language === 'pl'
+                  ? 'Odtwarzaj automatycznie wszystkie części różańca po kolei wraz ze stoperem 30 minut ciszy'
+                  : 'Automatically play all Rosary parts in sequence including 30-minute Silence timer'
+              }
+            >
+              {playAllActive && isPlaying && !isPaused ? (
+                <>
+                  <Pause className="w-3.5 h-3.5" />
+                  <span>{language === 'pl' ? 'Pauza (całość)' : 'Pause (All)'}</span>
+                </>
+              ) : (
+                <>
+                  <ListVideo className="w-3.5 h-3.5" />
+                  <span>
+                    {language === 'pl'
+                      ? 'Odtwórz całość (z ciszą 30 min)'
+                      : language === 'la'
+                      ? 'Recita totum (+ XXX min)'
+                      : 'Play All (+ 30m Silence)'}
+                  </span>
+                </>
+              )}
+            </button>
+          )}
+
+          {(isPlaying || playAllActive) && (
             <button
               type="button"
               onClick={handleStop}
@@ -274,6 +377,10 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
                 {isPlaying
                   ? isPaused
                     ? pack.tts.paused
+                    : playAllActive
+                    ? language === 'pl'
+                      ? 'Odtwarzanie całości (wszystkie części)'
+                      : 'Playing all parts'
                     : pack.tts.speaking
                   : pack.tts.title}
               </span>
@@ -306,6 +413,26 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
           <span className="hidden sm:inline">{pack.tts.settings}</span>
         </button>
       </div>
+
+      {/* Checkbox: Muzyka relaksacyjna w części ciszy */}
+      {isRosaryMode && onToggleRelaxingMusic && (
+        <label className="flex items-center gap-2 pt-1.5 border-t border-stone-200/70 dark:border-stone-800/80 text-xs text-stone-700 dark:text-stone-300 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={relaxingMusicEnabled}
+            onChange={(e) => onToggleRelaxingMusic(e.target.checked)}
+            className="w-4 h-4 rounded accent-amber-700 dark:accent-amber-500 cursor-pointer"
+          />
+          <Music className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
+          <span>
+            {language === 'pl'
+              ? 'Muzyka relaksacyjna w części ciszy (30 min)'
+              : language === 'la'
+              ? 'Musica contemplativa in silentio (XXX min)'
+              : 'Relaxing music in Silence part (30 min)'}
+          </span>
+        </label>
+      )}
 
       {/* Expandable Voice Engine (Auto / AI Online / Offline), Voice Picker, Speed & Auto-Advance */}
       {showSettings && (

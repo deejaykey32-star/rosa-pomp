@@ -1,13 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bell, BellOff, Check, Pause, Play, RotateCcw } from 'lucide-react';
+import { Bell, BellOff, Check, Music, Pause, Play, RotateCcw, SkipForward, Square } from 'lucide-react';
 import { RosaryLanguage } from '../types/rosary';
 import { LANGUAGE_PACKS, PART_ARTWORK } from '../data/rosaryData';
+import { relaxingMusicEngine } from '../utils/relaxingMusicEngine';
 
 interface SilenceTimerProps {
   language: RosaryLanguage;
   novenaDay: number;
   isCompletedToday: boolean;
   onMarkSilenceDone: () => void;
+  relaxingMusicEnabled: boolean;
+  onToggleRelaxingMusic: (enabled: boolean) => void;
+  autoStart?: boolean;
+  isPlayAllActive?: boolean;
+  onSilenceCompleted?: () => void;
+  onSkipToNextPart?: () => void;
+  onStopPlayAll?: () => void;
 }
 
 const TOTAL_SECONDS = 30 * 60; // 30 minutes exact
@@ -55,13 +63,46 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
   novenaDay,
   isCompletedToday,
   onMarkSilenceDone,
+  relaxingMusicEnabled,
+  onToggleRelaxingMusic,
+  autoStart = false,
+  isPlayAllActive = false,
+  onSilenceCompleted,
+  onSkipToNextPart,
+  onStopPlayAll,
 }) => {
   const pack = LANGUAGE_PACKS[language];
   const [remaining, setRemaining] = useState<number>(TOTAL_SECONDS);
-  const [running, setRunning] = useState<boolean>(false);
+  const [running, setRunning] = useState<boolean>(autoStart);
   const [bellEnabled, setBellEnabled] = useState<boolean>(true);
   const [imgError, setImgError] = useState<boolean>(false);
   const intervalRef = useRef<number | null>(null);
+  const onSilenceCompletedRef = useRef(onSilenceCompleted);
+  const onMarkSilenceDoneRef = useRef(onMarkSilenceDone);
+  onSilenceCompletedRef.current = onSilenceCompleted;
+  onMarkSilenceDoneRef.current = onMarkSilenceDone;
+
+  // Auto-start 30-minute timer when entered via Play All Parts
+  useEffect(() => {
+    if (autoStart) {
+      setRemaining(TOTAL_SECONDS);
+      setRunning(true);
+      if (bellEnabled) playMeditationBell();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
+
+  // Manage relaxing ambient music while timer is running and checkbox is enabled
+  useEffect(() => {
+    if (running && relaxingMusicEnabled) {
+      relaxingMusicEngine.start();
+    } else {
+      relaxingMusicEngine.stop();
+    }
+    return () => {
+      relaxingMusicEngine.stop();
+    };
+  }, [running, relaxingMusicEnabled]);
 
   useEffect(() => {
     if (!running) {
@@ -76,7 +117,12 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
       setRemaining((prev) => {
         if (prev <= 1) {
           setRunning(false);
+          relaxingMusicEngine.stop();
           if (bellEnabled) playMeditationBell();
+          onMarkSilenceDoneRef.current();
+          window.setTimeout(() => {
+            onSilenceCompletedRef.current?.();
+          }, 1500);
           return 0;
         }
         return prev - 1;
@@ -243,6 +289,68 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
             <Check className="w-4 h-4" />
             {isCompletedToday ? pack.controls.partDone : pack.controls.markPartDone}
           </button>
+        </div>
+
+        {/* Relaxing music checkbox + Play-All banner */}
+        <div className="w-full max-w-md mt-5 flex flex-col items-center gap-3">
+          <label className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-950/70 text-xs sm:text-sm font-medium text-stone-800 dark:text-stone-200 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={relaxingMusicEnabled}
+              onChange={(e) => onToggleRelaxingMusic(e.target.checked)}
+              className="w-4 h-4 rounded accent-amber-700 dark:accent-amber-500 cursor-pointer"
+            />
+            <Music className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
+            <span>
+              {language === 'pl'
+                ? 'Muzyka relaksacyjna w części ciszy'
+                : language === 'la'
+                ? 'Musica contemplativa in silentio'
+                : 'Relaxing music during Silence'}
+            </span>
+          </label>
+
+          {isPlayAllActive && (
+            <div className="w-full rounded-xl border border-amber-300/80 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/40 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-amber-950 dark:text-amber-200">
+                {language === 'pl'
+                  ? 'Tryb całości: trwa 30 minut ciszy (po zakończeniu przejdzie do kolejnej części)'
+                  : language === 'la'
+                  ? 'Modus totius: XXX min. silentii'
+                  : 'Play All mode: 30 min silence (auto-continues after)'}
+              </span>
+              <div className="flex items-center gap-2">
+                {onSkipToNextPart && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRunning(false);
+                      relaxingMusicEngine.stop();
+                      onSkipToNextPart();
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-700 text-white hover:bg-amber-800 font-semibold cursor-pointer"
+                  >
+                    <SkipForward className="w-3.5 h-3.5" />
+                    <span>{language === 'pl' ? 'Następna część' : 'Next part'}</span>
+                  </button>
+                )}
+                {onStopPlayAll && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRunning(false);
+                      relaxingMusicEngine.stop();
+                      onStopPlayAll();
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:bg-stone-200/70 dark:hover:bg-stone-800 font-medium cursor-pointer"
+                  >
+                    <Square className="w-3.5 h-3.5" />
+                    <span>{language === 'pl' ? 'Stop' : 'Stop'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="w-full mt-6 pt-5 border-t border-stone-200/80 dark:border-stone-800 space-y-2.5">

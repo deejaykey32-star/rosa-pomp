@@ -497,8 +497,8 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
       ourFatherIntro: 'Ojcze Nasz (Wstęp)',
       hailMaryIntro: [
         'Zdrowaś Maryjo — o przymnożenie wiary',
-        'Zdrowaś Maryjo — o umocnienie nadziei',
-        'Zdrowaś Maryjo — o rozpalenie miłości',
+        'Zdrowaś Maryjo — o przymnożenie nadziei',
+        'Zdrowaś Maryjo — o przymnożenie miłości',
       ],
       mysteryOurFather: 'Zapowiedź Tajemnicy i Ojcze Nasz',
       hailMaryDecade: 'Zdrowaś Maryjo',

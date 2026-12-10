@@ -263,6 +263,23 @@ export default function App() {
   const [activeDecadeNum, setActiveDecadeNum] = useState<number>(1);
   const [showClosingPrayer, setShowClosingPrayer] = useState<boolean>(false);
   const [invocationTaps, setInvocationTaps] = useState<number>(0);
+  const [playAllActive, setPlayAllActive] = useState<boolean>(false);
+  const [playAllAutoStartToken, setPlayAllAutoStartToken] = useState<number>(0);
+  const [relaxingMusicEnabled, setRelaxingMusicEnabled] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('rosarium_silence_music_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const handleToggleRelaxingMusic = (enabled: boolean) => {
+    setRelaxingMusicEnabled(enabled);
+    try {
+      window.localStorage.setItem('rosarium_silence_music_v1', enabled ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  };
   const [artworkError, setArtworkError] = useState<Record<string, boolean>>({});
   const [pdfProgress, setPdfProgress] = useState<{ current: number; total: number } | null>(null);
   const [exportingSinglePdfId, setExportingSinglePdfId] = useState<string | null>(null);
@@ -723,8 +740,46 @@ export default function App() {
     }
   };
 
+  const advanceToNextPartInPlayAll = () => {
+    if (prayerMode !== 'rosary') {
+      setPlayAllActive(false);
+      return;
+    }
+    markPartCompletedToday(activePart);
+    const currentIdx = PART_ORDER.indexOf(activePart);
+    const nextIdx = currentIdx + 1;
+    if (nextIdx >= PART_ORDER.length) {
+      setPlayAllActive(false);
+      return;
+    }
+    const nextPart = PART_ORDER[nextIdx];
+    setActivePart(nextPart);
+    setActiveIndex(0);
+    setActiveDecadeNum(1);
+    setShowClosingPrayer(false);
+    setInvocationTaps(0);
+    if (nextPart !== 'silence') {
+      setPlayAllAutoStartToken((t) => t + 1);
+    }
+  };
+
+  const handleStartPlayAll = () => {
+    setPlayAllActive(true);
+    setShowClosingPrayer(false);
+    setPlayAllAutoStartToken((t) => t + 1);
+  };
+
+  const handleStopPlayAll = () => {
+    setPlayAllActive(false);
+  };
+
   const handleStepNext = () => {
-    if (showClosingPrayer) return;
+    if (showClosingPrayer) {
+      if (playAllActive && prayerMode === 'rosary') {
+        advanceToNextPartInPlayAll();
+      }
+      return;
+    }
     if (safeActiveIndex < geometry.nodes.length - 1) {
       const nextNode = geometry.nodes[safeActiveIndex + 1];
       setActiveIndex(nextNode.index);
@@ -993,18 +1048,28 @@ export default function App() {
         };
       case 'hail-mary-intro': {
         const idx = Math.min(2, Math.max(0, (selectedNode.introBeadNumber ?? 1) - 1));
+        const introIntentions: Record<RosaryLanguage, [string, string, string]> = {
+          pl: ['O przymnożenie wiary.', 'O przymnożenie nadziei.', 'O przymnożenie miłości.'],
+          en: ['For an increase in Faith.', 'For an increase in Hope.', 'For an increase in Charity.'],
+          la: ['Pro augmento Fidei.', 'Pro augmento Spei.', 'Pro augmento Caritatis.'],
+        };
         return {
           title: pack.prayerTitles.hailMaryIntro[idx],
-          lead: null,
+          lead: introIntentions[language][idx],
           body: pack.prayerTexts.hailMary,
         };
       }
-      case 'mystery-our-father':
+      case 'mystery-our-father': {
+        const isFirstMysteryBead = effectiveMysteryIdx === 0;
+        const transitionPrayers = isFirstMysteryBead
+          ? pack.prayerTexts.gloryBe
+          : `${pack.prayerTexts.gloryBe} ${pack.prayerTexts.fatima}`;
         return {
           title: pack.prayerTitles.mysteryOurFather,
-          lead: `${pack.prayerTexts.gloryBe} ${pack.prayerTexts.fatima}`,
+          lead: `${transitionPrayers}\n${currentMystery.title}. ${currentMystery.reflection}`,
           body: pack.prayerTexts.ourFather,
         };
+      }
       case 'hail-mary-decade':
       default:
         return {
@@ -1037,7 +1102,7 @@ export default function App() {
       if (prayerMode === 'chaplet') {
         return `${pack.chaplet.texts.holyGod} ${pack.chaplet.texts.holyGod} ${pack.chaplet.texts.holyGod} ${pack.chaplet.texts.closingOptional} ${pack.chaplet.texts.jesusITrust}`;
       }
-      return `${pack.prayerTexts.subTuum} ${pompeianText} ${pack.prayerTexts.tripleInvocationText} ${pack.prayerTexts.tripleInvocationText} ${pack.prayerTexts.tripleInvocationText}`;
+      return `${pack.prayerTexts.gloryBe} ${pack.prayerTexts.fatima} ${pack.prayerTexts.subTuum} ${pompeianText} ${pack.prayerTexts.tripleInvocationText} ${pack.prayerTexts.tripleInvocationText} ${pack.prayerTexts.tripleInvocationText}`;
     }
     if (selectedCustomDesc?.text?.trim()) {
       const customHead = selectedCustomDesc.title?.trim();
@@ -1046,7 +1111,11 @@ export default function App() {
         : selectedCustomDesc.text.trim();
     }
     if (selectedNode.prayerType === 'mystery-our-father' && prayerMode === 'rosary') {
-      return `${currentMystery.title}. ${prayerContent.lead ? `${prayerContent.lead} ` : ''}${prayerContent.body}`;
+      const isFirstMysteryBead = effectiveMysteryIdx === 0;
+      const transitionPrayers = isFirstMysteryBead
+        ? pack.prayerTexts.gloryBe
+        : `${pack.prayerTexts.gloryBe} ${pack.prayerTexts.fatima}`;
+      return `${transitionPrayers} ${currentMystery.title}. ${currentMystery.reflection} ${prayerContent.body}`;
     }
     return `${prayerContent.lead ? `${prayerContent.lead} ` : ''}${prayerContent.body}`;
   })();
@@ -1322,6 +1391,17 @@ export default function App() {
                 novenaDay={novena.currentDay}
                 isCompletedToday={todayCompletedParts.includes('silence')}
                 onMarkSilenceDone={() => markPartCompletedToday('silence')}
+                relaxingMusicEnabled={relaxingMusicEnabled}
+                onToggleRelaxingMusic={handleToggleRelaxingMusic}
+                autoStart={playAllActive}
+                isPlayAllActive={playAllActive}
+                onSilenceCompleted={() => {
+                  if (playAllActive) {
+                    advanceToNextPartInPlayAll();
+                  }
+                }}
+                onSkipToNextPart={() => advanceToNextPartInPlayAll()}
+                onStopPlayAll={handleStopPlayAll}
               />
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -1584,8 +1664,20 @@ export default function App() {
                           language={language}
                           stepKey={spokenStepKey}
                           spokenText={spokenPrayerText}
-                          canAdvance={!showClosingPrayer}
+                          canAdvance={
+                            !showClosingPrayer ||
+                            (playAllActive &&
+                              prayerMode === 'rosary' &&
+                              PART_ORDER.indexOf(activePart) < PART_ORDER.length - 1)
+                          }
                           onAdvanceNext={handleStepNext}
+                          isRosaryMode={prayerMode === 'rosary'}
+                          playAllActive={playAllActive}
+                          autoStartToken={playAllAutoStartToken}
+                          onStartPlayAll={handleStartPlayAll}
+                          onStopPlayAll={handleStopPlayAll}
+                          relaxingMusicEnabled={relaxingMusicEnabled}
+                          onToggleRelaxingMusic={handleToggleRelaxingMusic}
                         />
 
                         {showClosingPrayer ? (
@@ -1712,7 +1804,7 @@ export default function App() {
                                 {displayPrayerTitle}
                               </h3>
                               {!selectedCustomDesc?.text?.trim() && prayerContent.lead && (
-                                <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+                                <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed whitespace-pre-line">
                                   {prayerContent.lead}
                                 </p>
                               )}
