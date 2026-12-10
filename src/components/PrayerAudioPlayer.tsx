@@ -65,8 +65,8 @@ function loadTtsPrefs(): SavedTtsPrefs {
     return {
       preference:
         parsed.preference === 'online' ||
-        parsed.preference === 'offline' ||
-        parsed.preference === 'auto'
+          parsed.preference === 'offline' ||
+          parsed.preference === 'auto'
           ? parsed.preference
           : 'auto',
       rate:
@@ -229,8 +229,8 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepKey, spokenText, isPlaying, isPaused]);
 
-  // Auto-start recitation when Play All switches to a new part (e.g. from Silence -> Luminous)
-  const lastAutoTokenRef = useRef<number>(autoStartToken);
+  // Auto-start recitation when Play All starts or mounts a new part (e.g. after 30 min Silence -> Luminous)
+  const lastAutoTokenRef = useRef<number>(0);
   useEffect(() => {
     if (autoStartToken > 0 && autoStartToken !== lastAutoTokenRef.current) {
       lastAutoTokenRef.current = autoStartToken;
@@ -298,11 +298,10 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
           <button
             type="button"
             onClick={handlePlaySingle}
-            className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
-              isPlaying && !isPaused && !playAllActive
+            className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${isPlaying && !isPaused && !playAllActive
                 ? 'bg-amber-700 text-white hover:bg-amber-800 dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400'
                 : 'bg-stone-900 text-stone-50 hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-stone-200'
-            }`}
+              }`}
           >
             {isPlaying && !isPaused && !playAllActive ? (
               <>
@@ -315,10 +314,10 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
                 {isPaused && !playAllActive
                   ? pack.tts.resume
                   : language === 'pl'
-                  ? 'Odtwórz część'
-                  : language === 'la'
-                  ? 'Recita partem'
-                  : 'Play Part'}
+                    ? 'Odtwórz część'
+                    : language === 'la'
+                      ? 'Recita partem'
+                      : 'Play Part'}
               </>
             )}
           </button>
@@ -328,11 +327,10 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
             <button
               type="button"
               onClick={handlePlayAllClick}
-              className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
-                playAllActive && isPlaying && !isPaused
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${playAllActive && isPlaying && !isPaused
                   ? 'bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-500 dark:text-stone-950'
                   : 'bg-amber-700 text-white hover:bg-amber-800 dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400'
-              }`}
+                }`}
               title={
                 language === 'pl'
                   ? 'Odtwarzaj automatycznie wszystkie części różańca po kolei wraz ze stoperem 30 minut ciszy'
@@ -349,10 +347,10 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
                   <ListVideo className="w-3.5 h-3.5" />
                   <span>
                     {language === 'pl'
-                      ? 'Odtwórz całość (z ciszą 30 min)'
+                      ? 'Cała Nowenna (5 części + 30 min ciszy)'
                       : language === 'la'
-                      ? 'Recita totum (+ XXX min)'
-                      : 'Play All (+ 30m Silence)'}
+                        ? 'Tota Novena (V partes + XXX min)'
+                        : 'Full Novena (5 Parts + 30m Silence)'}
                   </span>
                 </>
               )}
@@ -378,10 +376,10 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
                   ? isPaused
                     ? pack.tts.paused
                     : playAllActive
-                    ? language === 'pl'
-                      ? 'Odtwarzanie całości (wszystkie części)'
-                      : 'Playing all parts'
-                    : pack.tts.speaking
+                      ? language === 'pl'
+                        ? 'Odtwarzanie całości (wszystkie części)'
+                        : 'Playing all parts'
+                      : pack.tts.speaking
                   : pack.tts.title}
               </span>
             </div>
@@ -403,16 +401,35 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
         <button
           type="button"
           onClick={() => setShowSettings((v) => !v)}
-          className={`inline-flex items-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
-            showSettings
+          className={`inline-flex items-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer shrink-0 ${showSettings
               ? 'border-amber-700/50 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/35 dark:text-amber-200'
               : 'border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
-          }`}
+            }`}
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">{pack.tts.settings}</span>
         </button>
       </div>
+
+      {/* Checkbox: Muzyka relaksacyjna w części ciszy */}
+      {isRosaryMode && onToggleRelaxingMusic && (
+        <label className="flex items-center gap-2 pt-1.5 border-t border-stone-200/70 dark:border-stone-800/80 text-xs text-stone-700 dark:text-stone-300 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={relaxingMusicEnabled}
+            onChange={(e) => onToggleRelaxingMusic(e.target.checked)}
+            className="w-4 h-4 rounded accent-amber-700 dark:accent-amber-500 cursor-pointer"
+          />
+          <Music className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
+          <span>
+            {language === 'pl'
+              ? 'Muzyka relaksacyjna w części ciszy (30 min)'
+              : language === 'la'
+                ? 'Musica contemplativa in silentio (XXX min)'
+                : 'Relaxing music in Silence part (30 min)'}
+          </span>
+        </label>
+      )}
 
       {/* Checkbox: Muzyka relaksacyjna w części ciszy */}
       {isRosaryMode && onToggleRelaxingMusic && (
@@ -456,11 +473,10 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
                     setPreference(prefKey);
                     setVoiceByLang((prev) => ({ ...prev, [language]: '' }));
                   }}
-                  className={`min-h-[32px] px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                    preference === prefKey
+                  className={`min-h-[32px] px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${preference === prefKey
                       ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
                       : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
-                  }`}
+                    }`}
                 >
                   {label}
                 </button>
@@ -503,11 +519,10 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
                   key={r}
                   type="button"
                   onClick={() => setRate(r)}
-                  className={`min-h-[32px] px-2 py-1 rounded-md font-mono text-xs border transition-colors cursor-pointer ${
-                    Math.abs(rate - r) < 0.02
+                  className={`min-h-[32px] px-2 py-1 rounded-md font-mono text-xs border transition-colors cursor-pointer ${Math.abs(rate - r) < 0.02
                       ? 'bg-stone-900 text-stone-50 border-stone-900 dark:bg-amber-500 dark:text-stone-950 dark:border-amber-500'
                       : 'border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
-                  }`}
+                    }`}
                 >
                   {r.toFixed(2).replace(/\.00$/, '')}×
                 </button>

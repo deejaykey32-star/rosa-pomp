@@ -765,7 +765,11 @@ export default function App() {
 
   const handleStartPlayAll = () => {
     setPlayAllActive(true);
+    setActivePart(PART_ORDER[0]);
+    setActiveIndex(0);
+    setActiveDecadeNum(1);
     setShowClosingPrayer(false);
+    setInvocationTaps(0);
     setPlayAllAutoStartToken((t) => t + 1);
   };
 
@@ -1094,13 +1098,22 @@ export default function App() {
     ? pack.prayerTexts.pompeianPetitionText
     : pack.prayerTexts.pompeianThanksgivingText;
 
+  const isLastPartInOrder = PART_ORDER.indexOf(activePart) === PART_ORDER.length - 1;
+  const isPlayAllIntermediateClosing =
+    showClosingPrayer && playAllActive && prayerMode === 'rosary' && !isLastPartInOrder;
+
   const spokenStepKey = `${prayerMode}|${language}|${layout}|${activePart}|${effectiveMysteryIdx}|${
-    showClosingPrayer ? 'closing' : selectedNode.id
+    showClosingPrayer ? (isPlayAllIntermediateClosing ? 'part-end' : 'closing') : selectedNode.id
   }`;
   const spokenPrayerText = (() => {
     if (showClosingPrayer) {
       if (prayerMode === 'chaplet') {
         return `${pack.chaplet.texts.holyGod} ${pack.chaplet.texts.holyGod} ${pack.chaplet.texts.holyGod} ${pack.chaplet.texts.closingOptional} ${pack.chaplet.texts.jesusITrust}`;
+      }
+      // W trybie całej Nowenny (5 części): po częściach 1–4 tylko Chwała Ojcu i O mój Jezu;
+      // Pod Twoją Obronę + Modlitwa prośby/dziękczynna dopiero po odmówieniu wszystkich 5 części!
+      if (isPlayAllIntermediateClosing) {
+        return `${pack.prayerTexts.gloryBe} ${pack.prayerTexts.fatima}`;
       }
       return `${pack.prayerTexts.gloryBe} ${pack.prayerTexts.fatima} ${pack.prayerTexts.subTuum} ${pompeianText} ${pack.prayerTexts.tripleInvocationText} ${pack.prayerTexts.tripleInvocationText} ${pack.prayerTexts.tripleInvocationText}`;
     }
@@ -1729,6 +1742,28 @@ export default function App() {
                                     {pack.controls.resetDecade}
                                   </button>
                                 </div>
+                              </div>
+                            </div>
+                          ) : isPlayAllIntermediateClosing ? (
+                            <div className="space-y-4">
+                              <div>
+                                <p className="text-xs font-medium text-amber-800 dark:text-amber-400">
+                                  {language === 'pl'
+                                    ? 'Zakończenie części · Przejście do kolejnej części Nowenny'
+                                    : 'Part Conclusion · Advancing to Next Part'}
+                                </p>
+                                <h3 className="font-serif text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1">
+                                  {pack.prayerTitles.gloryBe} · {pack.prayerTitles.fatima}
+                                </h3>
+                              </div>
+                              <div className="space-y-2.5 text-sm leading-relaxed text-stone-800 dark:text-stone-200">
+                                <p>{pack.prayerTexts.gloryBe}</p>
+                                <p>{pack.prayerTexts.fatima}</p>
+                                <p className="text-xs italic text-stone-500 dark:text-stone-400 pt-1">
+                                  {language === 'pl'
+                                    ? 'Modlitwa „Pod Twoją Obronę” oraz modlitwa prośby/dziękczynna zostaną odmówione po ukończeniu wszystkich 5 części.'
+                                    : 'The closing prayers (Sub Tuum & Novena Petition/Thanksgiving) will be recited after all 5 parts.'}
+                                </p>
                               </div>
                             </div>
                           ) : (
