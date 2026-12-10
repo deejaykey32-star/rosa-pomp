@@ -202,6 +202,7 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
   const state = loadState();
   state.variationsConfig = state.variationsConfig || {};
   state.prayerMode = state.prayerMode === 'chaplet' ? 'chaplet' : 'rosary';
+  state.visualPresetMode = ['default','proposed','personal'].includes(state.visualPresetMode) ? state.visualPresetMode : 'default';
   state.tab = state.tab || 'diagram';
   state.activeIndex = state.activeIndex || 0;
   state.decadeNum = state.decadeNum || 1;
@@ -501,9 +502,16 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
     if (state.activeIndex >= geo.nodes.length) state.activeIndex = 0;
     const node = geo.nodes[state.activeIndex];
     const curCfg = getCfg(state.layout, state.language, state.theme);
-    const curColors = curCfg.colors;
-    const curLabels = curCfg.labels;
-    const curDescs = curCfg.descriptions;
+    const activePropTop = state.localProposal || BUILT_IN_PROPOSED;
+    const curVarIdTop = getVarId(state.layout, state.language, state.theme);
+    const displayCfg = state.visualPresetMode === 'default'
+      ? makeDefCfg(state.language, state.theme)
+      : (state.visualPresetMode === 'proposed' && activePropTop && activePropTop.variationsConfig && activePropTop.variationsConfig[curVarIdTop])
+        ? activePropTop.variationsConfig[curVarIdTop]
+        : curCfg;
+    const curColors = state.tab === 'editor' ? curCfg.colors : displayCfg.colors;
+    const curLabels = state.tab === 'editor' ? curCfg.labels : displayCfg.labels;
+    const curDescs = state.tab === 'editor' ? curCfg.descriptions : (displayCfg.descriptions || {});
     const varNum = LAYOUTS.indexOf(state.layout)*6 + LANGS.indexOf(state.language)*2 + THEMES.indexOf(state.theme) + 1;
     const isPetition = state.novena.currentDay <= 27;
     const closingTitle = isPetition ? p.prayerTexts.pompeianPetitionTitle : p.prayerTexts.pompeianThanksgivingTitle;
@@ -667,12 +675,18 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
                 + '</div>'
             ) + '</div>';
 
+        const vModeLabels = state.language==='pl' ? [['default','Domyślna'],['proposed','Propozycja'],['personal','Osobista']]
+          : state.language==='la' ? [['default','Pristina'],['proposed','Proposita'],['personal','Propria']]
+          : [['default','Default'],['proposed','Proposed'],['personal','Personal']];
         bodyHtml = '<div class="grid-2">'
           + '<div class="panel">'
           + '<div class="space-between" style="margin-bottom:12px"><strong>'+p.layouts[state.layout].title+'</strong>'
+          + '<div class="row">'
+          + '<div class="seg">'+vModeLabels.map(([id,lbl])=>'<button data-vmode="'+id+'" class="'+(state.visualPresetMode===id?'active':'')+'">'+lbl+'</button>').join('')+'</div>'
           + (state.layout !== 'circle-full'
             ? '<div class="seg">'+[1,2,3,4,5].map(n=>'<button data-dec="'+n+'" class="'+(state.decadeNum===n?'active':'')+'">'+n+'</button>').join('')+'</div>'
             : '')
+          + '</div>'
           + '</div>'
           + renderSvg(state.layout, curColors, curLabels, state.activeIndex, true)
           + '<p class="muted" style="text-align:center;margin-top:12px">'+p.controls.clickBeadHint+'</p>'
@@ -774,6 +788,7 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
     document.querySelectorAll('[data-lang]').forEach(el=>el.onclick=()=>{ stopTts(); state.language = el.dataset.lang; save(); render(); });
     document.querySelectorAll('[data-theme]').forEach(el=>el.onclick=()=>{ state.theme = el.dataset.theme; save(); render(); });
     document.querySelectorAll('[data-pmode]').forEach(el=>el.onclick=()=>{ stopTts(); state.prayerMode = el.dataset.pmode; state.showClosing = false; save(); render(); });
+    document.querySelectorAll('[data-vmode]').forEach(el=>el.onclick=()=>{ state.visualPresetMode = el.dataset.vmode; save(); render(); });
     document.querySelectorAll('[data-tts-pref]').forEach(el=>el.onclick=()=>{ state.ttsPref = el.dataset.ttsPref; save(); render(); });
     const ttsBtn = document.getElementById('btn-tts-toggle');
     if (ttsBtn) ttsBtn.onclick=()=>{

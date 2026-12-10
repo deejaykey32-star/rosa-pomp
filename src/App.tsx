@@ -72,11 +72,16 @@ const STORAGE_KEY = 'rosarium_illustrated_state_v2';
 const LEGACY_STORAGE_KEY = 'rosarium_illustrated_state_v1';
 const PROPOSED_STORAGE_KEY = 'rosarium_proposed_preview_v1';
 
+type VisualPresetMode = 'default' | 'proposed' | 'personal';
+
+const VISUAL_PRESET_MODES: VisualPresetMode[] = ['default', 'proposed', 'personal'];
+
 interface PersistedAppState {
   layout: RosaryLayoutType;
   language: RosaryLanguage;
   theme: RosaryColorTheme;
   prayerMode: PrayerMode;
+  visualPresetMode?: VisualPresetMode;
   activePart: RosaryPartId;
   variationsConfig: Record<string, VariationConfig>;
   novena: NovenaState;
@@ -142,6 +147,13 @@ function loadInitialState(): PersistedAppState {
         parsed.activePart && PART_ORDER.includes(parsed.activePart)
           ? parsed.activePart
           : fallback.activePart;
+      const visualPresetMode: VisualPresetMode =
+        parsed.visualPresetMode &&
+        VISUAL_PRESET_MODES.includes(parsed.visualPresetMode)
+          ? parsed.visualPresetMode
+          : Object.keys(parsed.variationsConfig ?? {}).length > 0
+          ? 'personal'
+          : 'default';
 
       const sanitizedMap: Record<string, VariationConfig> = {};
       if (parsed.variationsConfig) {
@@ -161,6 +173,7 @@ function loadInitialState(): PersistedAppState {
         language: lang,
         theme,
         prayerMode,
+        visualPresetMode,
         activePart,
         variationsConfig: sanitizedMap,
         novena: parsed.novena
@@ -237,6 +250,9 @@ export default function App() {
   const [language, setLanguage] = useState<RosaryLanguage>(initial.language);
   const [theme, setTheme] = useState<RosaryColorTheme>(initial.theme);
   const [prayerMode, setPrayerMode] = useState<PrayerMode>(initial.prayerMode);
+  const [visualPresetMode, setVisualPresetMode] = useState<VisualPresetMode>(
+    initial.visualPresetMode ?? 'default'
+  );
   const [activePart, setActivePart] = useState<RosaryPartId>(initial.activePart);
   const [variationsConfig, setVariationsConfig] = useState<
     Record<string, VariationConfig>
@@ -281,11 +297,20 @@ export default function App() {
 
   // Resolve the independent configuration for the currently active variation
   const activeVariationConfig: VariationConfig = useMemo(() => {
+    if (visualPresetMode === 'default') {
+      return createDefaultVariationConfig(language, theme);
+    }
+    if (visualPresetMode === 'proposed') {
+      return (
+        activeProposal?.variationsConfig[currentVariation.id] ??
+        createDefaultVariationConfig(language, theme)
+      );
+    }
     return (
       variationsConfig[currentVariation.id] ??
       createDefaultVariationConfig(language, theme)
     );
-  }, [variationsConfig, currentVariation.id, language, theme]);
+  }, [visualPresetMode, activeProposal, variationsConfig, currentVariation.id, language, theme]);
 
   const colors = activeVariationConfig.colors;
   const labels = activeVariationConfig.labels;
@@ -304,6 +329,7 @@ export default function App() {
       language,
       theme,
       prayerMode,
+      visualPresetMode,
       activePart,
       variationsConfig,
       novena,
@@ -313,7 +339,7 @@ export default function App() {
     } catch {
       // Ignore quota errors gracefully
     }
-  }, [layout, language, theme, prayerMode, activePart, variationsConfig, novena]);
+  }, [layout, language, theme, prayerMode, visualPresetMode, activePart, variationsConfig, novena]);
 
   // Clamp activeIndex whenever layout changes
   useEffect(() => {
@@ -324,9 +350,15 @@ export default function App() {
     updater: (prev: VariationConfig) => VariationConfig
   ) => {
     const varId = currentVariation.id;
+    const seedFromActive = visualPresetMode !== 'personal' ? activeVariationConfig : null;
+    if (visualPresetMode !== 'personal') {
+      setVisualPresetMode('personal');
+    }
     setVariationsConfig((prevMap) => {
       const base =
-        prevMap[varId] ?? createDefaultVariationConfig(language, theme);
+        seedFromActive ??
+        prevMap[varId] ??
+        createDefaultVariationConfig(language, theme);
       return {
         ...prevMap,
         [varId]: updater(base),
@@ -601,11 +633,13 @@ export default function App() {
       ...prevMap,
       ...nextMap,
     }));
+    setVisualPresetMode('proposed');
     setPresetNotice({ kind: 'ok', text: pack.proposed.appliedNotice });
   };
 
   const handleResetAllVariations = () => {
     setVariationsConfig({});
+    setVisualPresetMode('default');
     setPresetNotice({ kind: 'ok', text: pack.presets.resetAllDoneNotice });
   };
 
@@ -1283,29 +1317,101 @@ export default function App() {
                       </p>
                     </div>
 
-                    {/* Mystery 1..5 selector for single-decade layouts */}
-                    {layout !== 'circle-full' && (
-                      <div className="flex items-center gap-1 p-1 rounded-lg bg-stone-100 dark:bg-stone-800">
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            onClick={() => {
-                              setActiveDecadeNum(n);
-                              setShowClosingPrayer(false);
-                            }}
-                            aria-label={`${pack.controls.decadeOfFive} ${n}`}
-                            className={`w-8 h-8 rounded-md font-mono text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
-                              activeDecadeNum === n
-                                ? 'bg-stone-900 text-white dark:bg-amber-500 dark:text-stone-950'
-                                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
-                            }`}
-                          >
-                            {n}
-                          </button>
-                        ))}
+                    {/* Visual version switcher: Default / Proposed / Personal + Mystery 1..5 selector */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div
+                        className="inline-flex items-center gap-1 p-1 rounded-xl bg-stone-100 dark:bg-stone-800"
+                        role="group"
+                        aria-label={
+                          language === 'pl'
+                            ? 'Wersja wizualizacji'
+                            : language === 'la'
+                            ? 'Forma visualizationis'
+                            : 'Visualization version'
+                        }
+                      >
+                        {(
+                          [
+                            {
+                              id: 'default',
+                              label:
+                                language === 'pl'
+                                  ? 'Domyślna'
+                                  : language === 'la'
+                                  ? 'Pristina'
+                                  : 'Default',
+                            },
+                            {
+                              id: 'proposed',
+                              label:
+                                language === 'pl'
+                                  ? 'Propozycja'
+                                  : language === 'la'
+                                  ? 'Proposita'
+                                  : 'Proposed',
+                            },
+                            {
+                              id: 'personal',
+                              label:
+                                language === 'pl'
+                                  ? 'Osobista'
+                                  : language === 'la'
+                                  ? 'Propria'
+                                  : 'Personal',
+                            },
+                          ] as const
+                        ).map((opt) => {
+                          const isActive = visualPresetMode === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                if (
+                                  opt.id === 'proposed' &&
+                                  !activeProposal?.variationsConfig[currentVariation.id]
+                                ) {
+                                  pendingProposalVariationIdRef.current = currentVariation.id;
+                                  proposedFileInputRef.current?.click();
+                                  return;
+                                }
+                                setVisualPresetMode(opt.id);
+                              }}
+                              className={`min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                                isActive
+                                  ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-amber-300 shadow-xs'
+                                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
                       </div>
-                    )}
+
+                      {layout !== 'circle-full' && (
+                        <div className="flex items-center gap-1 p-1 rounded-lg bg-stone-100 dark:bg-stone-800">
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <button
+                              key={n}
+                              type="button"
+                              onClick={() => {
+                                setActiveDecadeNum(n);
+                                setShowClosingPrayer(false);
+                              }}
+                              aria-label={`${pack.controls.decadeOfFive} ${n}`}
+                              className={`w-8 h-8 rounded-md font-mono text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+                                activeDecadeNum === n
+                                  ? 'bg-stone-900 text-white dark:bg-amber-500 dark:text-stone-950'
+                                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+                              }`}
+                            >
+                              {n}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {/* Interactive SVG Canvas */}
