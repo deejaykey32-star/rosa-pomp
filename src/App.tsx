@@ -66,6 +66,7 @@ import { VariationsGallery } from './components/VariationsGallery';
 import { SilenceTimer } from './components/SilenceTimer';
 import { NovenaTracker } from './components/NovenaTracker';
 import { PrayerAudioPlayer } from './components/PrayerAudioPlayer';
+import { VariantLegend } from './components/VariantLegend';
 
 const STORAGE_KEY = 'rosarium_illustrated_state_v2';
 const LEGACY_STORAGE_KEY = 'rosarium_illustrated_state_v1';
@@ -570,6 +571,37 @@ export default function App() {
       return;
     }
     applyProposedVariantConfig(variationId, proposedVariantConfig);
+  };
+
+  const handleRestoreProposedForAllVariations = () => {
+    if (!activeProposal || Object.keys(activeProposal.variationsConfig).length === 0) {
+      pendingProposalVariationIdRef.current = null;
+      proposedFileInputRef.current?.click();
+      return;
+    }
+    const nextMap: Record<string, VariationConfig> = {};
+    for (const v of ALL_24_VARIATIONS) {
+      const cfg = activeProposal.variationsConfig[v.id];
+      if (!cfg) continue;
+      nextMap[v.id] = {
+        colors: {
+          ...cfg.colors,
+          byBeadId: { ...(cfg.colors.byBeadId ?? {}) },
+        },
+        labels: {
+          byKind: { ...cfg.labels.byKind },
+          byBeadId: { ...(cfg.labels.byBeadId ?? {}) },
+          showLetters: cfg.labels.showLetters !== false,
+          hiddenBeadIds: { ...(cfg.labels.hiddenBeadIds ?? {}) },
+        },
+        descriptions: { ...(cfg.descriptions ?? {}) },
+      };
+    }
+    setVariationsConfig((prevMap) => ({
+      ...prevMap,
+      ...nextMap,
+    }));
+    setPresetNotice({ kind: 'ok', text: pack.proposed.appliedNotice });
   };
 
   const handleResetAllVariations = () => {
@@ -1342,6 +1374,22 @@ export default function App() {
                         {pack.controls.resetDecade}
                       </button>
                     </div>
+
+                    <VariantLegend
+                      layout={layout}
+                      language={language}
+                      theme={theme}
+                      prayerMode={prayerMode}
+                      colors={colors}
+                      labels={labels}
+                      onSelectKind={(kind) => {
+                        const match = geometry.nodes.find((n) => n.kind === kind);
+                        if (match) {
+                          setActiveIndex(match.index);
+                          setShowClosingPrayer(false);
+                        }
+                      }}
+                    />
                   </div>
                 </div>
 
@@ -1712,6 +1760,7 @@ export default function App() {
             activeLayout={layout}
             activeLanguage={language}
             activeTheme={theme}
+            prayerMode={prayerMode}
             variationsConfig={variationsConfig}
             activeProposal={activeProposal}
             pdfProgress={pdfProgress}
@@ -1719,6 +1768,7 @@ export default function App() {
             onSelectVariation={handleSelectVariation}
             onResetSingleVariation={handleResetSingleVariation}
             onRestoreProposedForVariation={handleRestoreProposedForVariation}
+            onRestoreProposedAll={handleRestoreProposedForAllVariations}
             onExportPdf={(usePerVariant) => handleExportPdf(usePerVariant)}
             onExportSinglePdf={(variation, usePerVariant) =>
               handleExportSinglePdf(variation, usePerVariant)

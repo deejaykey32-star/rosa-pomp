@@ -448,6 +448,31 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
     return s;
   }
 
+  function renderLegend(layout, lang, th, colors, labels, compact){
+    const lp = PACKS[lang];
+    const kinds = layout === 'cross-ten' ? ['cross','small-decade'] : ['cross','large-intro','small-intro','large-mystery','small-decade'];
+    const isDark = th === 'nocturnal';
+    const transpStroke = isDark ? 'rgba(242,237,228,0.68)' : 'rgba(28,25,23,0.62)';
+    const showL = labels.showLetters !== false;
+    const items = kinds.map(k=>{
+      const fill = k==='cross'?colors.cross:(k.startsWith('large')?colors.large:colors.small);
+      const tr = isTransp(fill);
+      const ink = tr ? (isDark ? '#F2EDE4' : '#1C1917') : readableInk(fill);
+      const ch = showL ? sliceLbl(labels.byKind[k]||'') : '';
+      const dim = compact ? 18 : 24;
+      let sw = '';
+      if (k === 'cross') {
+        sw = '<svg width="'+dim+'" height="'+dim+'" viewBox="-20 -22 40 46" style="flex-shrink:0"><path d="M -4.2 -19 H 4.2 V -7.2 H 15.5 V 1.2 H 4.2 V 21 H -4.2 V 1.2 H -15.5 V -7.2 H -4.2 Z" fill="'+(tr?'none':fill)+'" stroke="'+(tr?transpStroke:'rgba(0,0,0,0.22)')+'" stroke-width="'+(tr?2:1.1)+'"/>'+(ch?'<text x="0" y="-3" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="'+ink+'">'+escHtml(ch)+'</text>':'')+'</svg>';
+      } else {
+        const r = k.startsWith('large') ? (compact?9.5:11.5) : (compact?7.5:9);
+        sw = '<svg width="'+dim+'" height="'+dim+'" viewBox="-14 -14 28 28" style="flex-shrink:0"><circle cx="0" cy="0" r="'+r+'" fill="'+(tr?'none':fill)+'" stroke="'+(tr?transpStroke:'rgba(0,0,0,0.22)')+'" stroke-width="'+(tr?1.8:1.1)+'"/>'+(ch?'<text x="0" y="0.5" text-anchor="middle" dominant-baseline="central" font-size="'+(compact?7.5:9)+'" font-weight="700" fill="'+ink+'">'+escHtml(ch)+'</text>':'')+'</svg>';
+      }
+      const txt = state.prayerMode==='chaplet' ? lp.chaplet.beadKinds[k] : lp.beadKinds[k];
+      return '<span style="display:inline-flex;align-items:center;gap:5px;font-size:'+(compact?11:12)+'px">'+sw+'<span>'+escHtml(txt)+'</span></span>';
+    }).join('');
+    return '<div style="margin-top:'+(compact?6:14)+'px;padding:'+(compact?'7px 8px':'10px 12px')+';border:1px solid var(--border);border-radius:10px;background:var(--bg)"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);margin-bottom:6px">'+escHtml(lp.controls.legendTitle)+'</div><div style="display:flex;flex-wrap:wrap;gap:'+(compact?'6px 10px':'8px 14px')+'">'+items+'</div></div>';
+  }
+
   function fmtTime(sec){
     const m = Math.floor(sec/60), s = sec%60;
     return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
@@ -651,6 +676,7 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
           + '</div>'
           + renderSvg(state.layout, curColors, curLabels, state.activeIndex, true)
           + '<p class="muted" style="text-align:center;margin-top:12px">'+p.controls.clickBeadHint+'</p>'
+          + renderLegend(state.layout, state.language, state.theme, curColors, curLabels, false)
           + '</div>' + rightCol + '</div>'
           + '<div class="panel" style="margin-top:18px"><div class="space-between">'
           + '<div style="max-width:660px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent)">'+p.order.eyebrow+'</div>'
@@ -674,7 +700,8 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
           + '<div data-var="'+lay+'|'+lang+'|'+th+'" style="cursor:pointer">'
           + '<div class="space-between" style="margin-bottom:8px"><span class="mono muted">#'+num+'</span><span class="muted">'+PACKS[lang].langShort+' · '+PACKS[lang].themes[th].short+'</span></div>'
           + '<div style="background:'+(th==='nocturnal'?'#101217':'#f7f4ee')+';padding:10px;border-radius:8px;margin-bottom:8px">'+renderSvg(lay, vCfg.colors, vCfg.labels, -1, false)+'</div>'
-          + '<strong style="font-size:13px;display:block;margin-bottom:8px">'+PACKS[lang].layouts[lay].short+'</strong>'
+          + '<strong style="font-size:13px;display:block;margin-bottom:4px">'+PACKS[lang].layouts[lay].short+'</strong>'
+          + renderLegend(lay, lang, th, vCfg.colors, vCfg.labels, true)
           + '</div>'
           + '<div class="row" style="padding-top:8px;border-top:1px solid var(--border);gap:6px">'
           + '<button class="btn" style="padding:6px 9px;font-size:12px" data-reset-var="'+vId+'">'+p.presets.restoreVariantDefault+'</button>'
@@ -684,7 +711,8 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
         num++;
       })));
       bodyHtml = '<div class="space-between" style="margin-bottom:12px"><div><h2 class="serif" style="margin:0">'+p.gallery.title+'</h2><p class="muted" style="margin:4px 0 0">'+p.gallery.subtitle+'</p></div>'
-        + '<div class="row"><button class="btn" id="btn-export-json">'+p.presets.exportAllJson+'</button>'
+        + '<div class="row"><button class="btn btn-primary" id="btn-prop-all">'+(state.language==='pl'?'Propozycje':(state.language==='la'?'Proposita':'Proposed'))+'</button>'
+        + '<button class="btn" id="btn-export-json">'+p.presets.exportAllJson+'</button>'
         + '<label class="btn" style="display:inline-flex;align-items:center">'+p.presets.importJson+'<input type="file" id="inp-import-json" accept=".json,application/json" style="display:none"/></label>'
         + '<button class="btn" id="btn-reset-all-req">'+p.presets.resetAllDefaults+'</button></div></div>'
         + (state.confirmResetAll ? '<div class="panel" style="margin-bottom:14px"><p style="margin-top:0">'+p.presets.resetAllConfirmTitle+'</p><div class="row"><button class="btn btn-primary" id="btn-reset-all-yes">'+p.presets.resetAllConfirmYes+'</button><button class="btn" id="btn-reset-all-no">'+p.presets.resetAllConfirmCancel+'</button></div></div>' : '')
@@ -898,6 +926,18 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
     };
     const rAllReq = document.getElementById('btn-reset-all-req');
     if (rAllReq) rAllReq.onclick=()=>{ state.confirmResetAll = !state.confirmResetAll; render(); };
+    const propAllBtn = document.getElementById('btn-prop-all');
+    if (propAllBtn) propAllBtn.onclick=()=>{
+      const prop = state.localProposal || BUILT_IN_PROPOSED;
+      if (prop && prop.variationsConfig) {
+        Object.assign(state.variationsConfig, JSON.parse(JSON.stringify(prop.variationsConfig)));
+        save(); render();
+      } else {
+        state.pendingPropVar = null;
+        const inp = document.getElementById('inp-proposed-json');
+        if (inp) inp.click();
+      }
+    };
     const rAllYes = document.getElementById('btn-reset-all-yes');
     if (rAllYes) rAllYes.onclick=()=>{ state.variationsConfig = {}; state.confirmResetAll = false; save(); render(); };
     const rAllNo = document.getElementById('btn-reset-all-no');
