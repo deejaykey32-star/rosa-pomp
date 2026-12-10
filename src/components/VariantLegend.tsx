@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   BeadColors,
   BeadKind,
@@ -10,9 +10,11 @@ import {
 } from '../types/rosary';
 import { LANGUAGE_PACKS } from '../data/rosaryData';
 import {
+  buildRosaryGeometry,
   getReadableInk,
   isTransparentColor,
-  sliceBeadLabel,
+  resolveBeadFill,
+  resolveBeadLabel,
 } from '../utils/rosaryGeometry';
 
 interface VariantLegendProps {
@@ -26,6 +28,11 @@ interface VariantLegendProps {
   onSelectKind?: (kind: BeadKind) => void;
 }
 
+interface ResolvedSwatch {
+  fill: string;
+  letter: string;
+}
+
 const FULL_KINDS: BeadKind[] = [
   'cross',
   'large-intro',
@@ -35,12 +42,6 @@ const FULL_KINDS: BeadKind[] = [
 ];
 
 const COMPACT_KINDS: BeadKind[] = ['cross', 'small-decade'];
-
-function getKindColor(kind: BeadKind, colors: BeadColors): string {
-  if (kind === 'cross') return colors.cross;
-  if (kind === 'large-intro' || kind === 'large-mystery') return colors.large;
-  return colors.small;
-}
 
 function getKindPrayerSubtitle(
   kind: BeadKind,
@@ -83,12 +84,41 @@ export const VariantLegend: React.FC<VariantLegendProps> = ({
   const pack = LANGUAGE_PACKS[language];
   const kinds = layout === 'cross-ten' ? COMPACT_KINDS : FULL_KINDS;
   const isDark = theme === 'nocturnal';
-  const showLetters = labels.showLetters !== false;
+  const geometry = useMemo(() => buildRosaryGeometry(layout), [layout]);
 
-  const renderSwatch = (kind: BeadKind, size: 'sm' | 'md') => {
-    const fill = getKindColor(kind, colors);
+  const swatchesByKind = useMemo(() => {
+    const map: Record<BeadKind, ResolvedSwatch[]> = {
+      cross: [],
+      'large-intro': [],
+      'small-intro': [],
+      'large-mystery': [],
+      'small-decade': [],
+    };
+    for (const kind of kinds) {
+      const seen = new Set<string>();
+      const list: ResolvedSwatch[] = [];
+      for (const node of geometry.nodes) {
+        if (node.kind !== kind) continue;
+        const fill = resolveBeadFill(node, colors);
+        const letter = resolveBeadLabel(node, labels);
+        const key = `${fill.toLowerCase()}|${letter}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          list.push({ fill, letter });
+        }
+      }
+      map[kind] = list;
+    }
+    return map;
+  }, [geometry.nodes, kinds, colors, labels]);
+
+  const renderSwatchSvg = (
+    kind: BeadKind,
+    swatch: ResolvedSwatch,
+    size: 'xs' | 'sm' | 'md'
+  ) => {
+    const { fill, letter } = swatch;
     const transparent = isTransparentColor(fill);
-    const letter = showLetters ? sliceBeadLabel(labels.byKind[kind] || '') : '';
     const ink = transparent
       ? isDark
         ? '#F2EDE4'
@@ -97,7 +127,7 @@ export const VariantLegend: React.FC<VariantLegendProps> = ({
     const transparentStroke = isDark
       ? 'rgba(242,237,228,0.68)'
       : 'rgba(28,25,23,0.62)';
-    const dim = size === 'sm' ? 22 : 28;
+    const dim = size === 'xs' ? 16 : size === 'sm' ? 21 : 28;
 
     if (kind === 'cross') {
       return (
@@ -111,8 +141,8 @@ export const VariantLegend: React.FC<VariantLegendProps> = ({
           <path
             d="M -4.2 -19 H 4.2 V -7.2 H 15.5 V 1.2 H 4.2 V 21 H -4.2 V 1.2 H -15.5 V -7.2 H -4.2 Z"
             fill={transparent ? 'none' : fill}
-            stroke={transparent ? transparentStroke : 'rgba(0,0,0,0.22)'}
-            strokeWidth={transparent ? 2 : 1.1}
+            stroke={transparent ? transparentStroke : 'rgba(120,113,108,0.45)'}
+            strokeWidth={transparent ? 2 : 1.2}
           />
           {letter && (
             <text
@@ -132,7 +162,18 @@ export const VariantLegend: React.FC<VariantLegendProps> = ({
     }
 
     const isLarge = kind === 'large-intro' || kind === 'large-mystery';
-    const r = size === 'sm' ? (isLarge ? 9.5 : 7.5) : isLarge ? 12 : 9.5;
+    const r =
+      size === 'xs'
+        ? isLarge
+          ? 11
+          : 9.5
+        : size === 'sm'
+        ? isLarge
+          ? 10
+          : 8
+        : isLarge
+        ? 12
+        : 9.5;
     return (
       <svg
         width={dim}
@@ -146,7 +187,7 @@ export const VariantLegend: React.FC<VariantLegendProps> = ({
           cy="0"
           r={r}
           fill={transparent ? 'none' : fill}
-          stroke={transparent ? transparentStroke : 'rgba(0,0,0,0.22)'}
+          stroke={transparent ? transparentStroke : 'rgba(120,113,108,0.45)'}
           strokeWidth={transparent ? 1.8 : 1.1}
         />
         {letter && (
@@ -155,7 +196,19 @@ export const VariantLegend: React.FC<VariantLegendProps> = ({
             y="0.5"
             textAnchor="middle"
             dominantBaseline="central"
-            fontSize={size === 'sm' ? (isLarge ? 8.5 : 7.5) : isLarge ? 10 : 8.5}
+            fontSize={
+              size === 'xs'
+                ? isLarge
+                  ? 11
+                  : 9.5
+                : size === 'sm'
+                ? isLarge
+                  ? 9
+                  : 8
+                : isLarge
+                ? 10.5
+                : 9
+            }
             fontWeight="700"
             fill={ink}
           >
@@ -178,12 +231,20 @@ export const VariantLegend: React.FC<VariantLegendProps> = ({
               prayerMode === 'chaplet'
                 ? pack.chaplet.beadKinds[kind]
                 : pack.beadKinds[kind];
+            const swatches = swatchesByKind[kind];
+            const multi = swatches.length > 1;
             return (
               <div
                 key={kind}
                 className="inline-flex items-center gap-1.5 text-[11px] text-stone-700 dark:text-stone-300 leading-tight"
               >
-                {renderSwatch(kind, 'sm')}
+                <span className="inline-flex items-center gap-0.5 shrink-0">
+                  {swatches.map((sw, idx) => (
+                    <React.Fragment key={`${kind}-${idx}`}>
+                      {renderSwatchSvg(kind, sw, multi ? 'xs' : 'sm')}
+                    </React.Fragment>
+                  ))}
+                </span>
                 <span className="truncate max-w-[165px]">{label}</span>
               </div>
             );
@@ -211,9 +272,29 @@ export const VariantLegend: React.FC<VariantLegendProps> = ({
               ? pack.chaplet.beadKinds[kind]
               : pack.beadKinds[kind];
           const subtitle = getKindPrayerSubtitle(kind, language, layout, prayerMode);
-          const content = (
+          const swatches = swatchesByKind[kind];
+          const multi = swatches.length > 1;
+          const content = multi ? (
+            <div className="min-w-0 w-full text-left space-y-1.5">
+              <div className="flex flex-wrap items-center gap-1">
+                {swatches.map((sw, idx) => (
+                  <React.Fragment key={`${kind}-${idx}`}>
+                    {renderSwatchSvg(kind, sw, 'sm')}
+                  </React.Fragment>
+                ))}
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-stone-800 dark:text-stone-100 leading-snug truncate">
+                  {kindLabel}
+                </div>
+                <div className="text-[11px] text-stone-500 dark:text-stone-400 leading-snug truncate">
+                  {subtitle}
+                </div>
+              </div>
+            </div>
+          ) : (
             <>
-              {renderSwatch(kind, 'md')}
+              {swatches[0] && renderSwatchSvg(kind, swatches[0], 'md')}
               <div className="min-w-0 text-left">
                 <div className="text-xs font-semibold text-stone-800 dark:text-stone-100 leading-snug truncate">
                   {kindLabel}

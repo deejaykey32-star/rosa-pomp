@@ -454,22 +454,30 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
     const kinds = layout === 'cross-ten' ? ['cross','small-decade'] : ['cross','large-intro','small-intro','large-mystery','small-decade'];
     const isDark = th === 'nocturnal';
     const transpStroke = isDark ? 'rgba(242,237,228,0.68)' : 'rgba(28,25,23,0.62)';
-    const showL = labels.showLetters !== false;
+    const lGeo = buildGeo(layout, false);
     const items = kinds.map(k=>{
-      const fill = k==='cross'?colors.cross:(k.startsWith('large')?colors.large:colors.small);
-      const tr = isTransp(fill);
-      const ink = tr ? (isDark ? '#F2EDE4' : '#1C1917') : readableInk(fill);
-      const ch = showL ? sliceLbl(labels.byKind[k]||'') : '';
-      const dim = compact ? 18 : 24;
-      let sw = '';
-      if (k === 'cross') {
-        sw = '<svg width="'+dim+'" height="'+dim+'" viewBox="-20 -22 40 46" style="flex-shrink:0"><path d="M -4.2 -19 H 4.2 V -7.2 H 15.5 V 1.2 H 4.2 V 21 H -4.2 V 1.2 H -15.5 V -7.2 H -4.2 Z" fill="'+(tr?'none':fill)+'" stroke="'+(tr?transpStroke:'rgba(0,0,0,0.22)')+'" stroke-width="'+(tr?2:1.1)+'"/>'+(ch?'<text x="0" y="-3" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="'+ink+'">'+escHtml(ch)+'</text>':'')+'</svg>';
-      } else {
-        const r = k.startsWith('large') ? (compact?9.5:11.5) : (compact?7.5:9);
-        sw = '<svg width="'+dim+'" height="'+dim+'" viewBox="-14 -14 28 28" style="flex-shrink:0"><circle cx="0" cy="0" r="'+r+'" fill="'+(tr?'none':fill)+'" stroke="'+(tr?transpStroke:'rgba(0,0,0,0.22)')+'" stroke-width="'+(tr?1.8:1.1)+'"/>'+(ch?'<text x="0" y="0.5" text-anchor="middle" dominant-baseline="central" font-size="'+(compact?7.5:9)+'" font-weight="700" fill="'+ink+'">'+escHtml(ch)+'</text>':'')+'</svg>';
-      }
+      const seen = {};
+      const swatches = [];
+      lGeo.nodes.forEach(n=>{
+        if (n.kind !== k) return;
+        const fill = resolveFill(n, colors);
+        const ch = resolveLbl(n, labels);
+        const key = String(fill).toLowerCase() + '|' + ch;
+        if (!seen[key]) { seen[key] = true; swatches.push({ fill, ch }); }
+      });
+      const multi = swatches.length > 1;
+      const dim = compact ? (multi ? 14 : 18) : (multi ? 19 : 24);
+      const swHtml = swatches.map(sw=>{
+        const tr = isTransp(sw.fill);
+        const ink = tr ? (isDark ? '#F2EDE4' : '#1C1917') : readableInk(sw.fill);
+        if (k === 'cross') {
+          return '<svg width="'+dim+'" height="'+dim+'" viewBox="-20 -22 40 46" style="flex-shrink:0"><path d="M -4.2 -19 H 4.2 V -7.2 H 15.5 V 1.2 H 4.2 V 21 H -4.2 V 1.2 H -15.5 V -7.2 H -4.2 Z" fill="'+(tr?'none':sw.fill)+'" stroke="'+(tr?transpStroke:'rgba(120,113,108,0.45)')+'" stroke-width="'+(tr?2:1.2)+'"/>'+(sw.ch?'<text x="0" y="-3" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="'+ink+'">'+escHtml(sw.ch)+'</text>':'')+'</svg>';
+        }
+        const r = k.startsWith('large') ? (compact?10:11.5) : (compact?8.5:9.5);
+        return '<svg width="'+dim+'" height="'+dim+'" viewBox="-14 -14 28 28" style="flex-shrink:0"><circle cx="0" cy="0" r="'+r+'" fill="'+(tr?'none':sw.fill)+'" stroke="'+(tr?transpStroke:'rgba(120,113,108,0.45)')+'" stroke-width="'+(tr?1.8:1.1)+'"/>'+(sw.ch?'<text x="0" y="0.5" text-anchor="middle" dominant-baseline="central" font-size="'+(compact?8.5:9.5)+'" font-weight="700" fill="'+ink+'">'+escHtml(sw.ch)+'</text>':'')+'</svg>';
+      }).join('');
       const txt = state.prayerMode==='chaplet' ? lp.chaplet.beadKinds[k] : lp.beadKinds[k];
-      return '<span style="display:inline-flex;align-items:center;gap:5px;font-size:'+(compact?11:12)+'px">'+sw+'<span>'+escHtml(txt)+'</span></span>';
+      return '<span style="display:inline-flex;align-items:center;gap:5px;font-size:'+(compact?11:12)+'px"><span style="display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap">'+swHtml+'</span><span>'+escHtml(txt)+'</span></span>';
     }).join('');
     return '<div style="margin-top:'+(compact?6:14)+'px;padding:'+(compact?'7px 8px':'10px 12px')+';border:1px solid var(--border);border-radius:10px;background:var(--bg)"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);margin-bottom:6px">'+escHtml(lp.controls.legendTitle)+'</div><div style="display:flex;flex-wrap:wrap;gap:'+(compact?'6px 10px':'8px 14px')+'">'+items+'</div></div>';
   }
