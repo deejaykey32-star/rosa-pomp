@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bell, BellOff, Check, Pause, Play, RotateCcw } from 'lucide-react';
+import { Bell, BellOff, Check, ExternalLink, Pause, Play, RotateCcw, Youtube } from 'lucide-react';
 import { RosaryLanguage } from '../types/rosary';
 import { LANGUAGE_PACKS, PART_ARTWORK } from '../data/rosaryData';
 
@@ -11,6 +11,7 @@ interface SilenceTimerProps {
 }
 
 const TOTAL_SECONDS = 30 * 60; // 30 minutes exact
+const SILENCE_YOUTUBE_URL = 'https://www.youtube.com/live/Orc7lHFSqNY?si=AaYJYlbHHhXaXtHJ';
 
 function playMeditationBell() {
   try {
@@ -241,6 +242,25 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
             <Check className="w-4 h-4" />
             {isCompletedToday ? pack.controls.partDone : pack.controls.markPartDone}
           </button>
+        </div>
+
+        <div className="w-full max-w-md mt-6 pt-5 border-t border-stone-200/80 dark:border-stone-800 flex flex-col items-center gap-2">
+          <a
+            href={SILENCE_YOUTUBE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium border border-red-600/35 dark:border-red-500/40 bg-red-50/80 dark:bg-red-950/30 text-red-800 dark:text-red-300 hover:bg-red-100/90 dark:hover:bg-red-950/55 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Youtube className="w-4 h-4 shrink-0" />
+            <span>
+              {language === 'pl'
+                ? 'Otwórz wideo ciszy na YouTube'
+                : language === 'la'
+                ? 'Aperi video silentii (YouTube)'
+                : 'Open Silence Video on YouTube'}
+            </span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-80" />
+          </a>
         </div>
       </div>
     </div>

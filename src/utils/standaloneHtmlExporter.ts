@@ -537,7 +537,11 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
           + '<button class="btn btn-primary" id="btn-timer-toggle">'+(state.timerRunning?p.silence.pause:(state.timerSeconds<1800?p.silence.resume:p.silence.start))+'</button>'
           + '<button class="btn" id="btn-timer-reset">'+p.silence.reset+'</button>'
           + '<button class="btn" id="btn-mark-part">'+p.controls.markPartDone+'</button>'
-          + '</div></div>';
+          + '</div>'
+          + '<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">'
+          + '<a class="btn" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none" href="https://www.youtube.com/live/Orc7lHFSqNY?si=AaYJYlbHHhXaXtHJ" target="_blank" rel="noopener noreferrer">'
+          + (state.language==='pl'?'▶ Otwórz wideo ciszy na YouTube':(state.language==='la'?'▶ Aperi video silentii (YouTube)':'▶ Open Silence Video on YouTube'))
+          + '</a></div></div>';
       } else {
         const mysteryIdx = state.layout === 'circle-full' ? (node.decadeIndex || 0) : (state.decadeNum - 1);
         const partKey = state.activePart === 'silence' ? 'joyful' : state.activePart;
