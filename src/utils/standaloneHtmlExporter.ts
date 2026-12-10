@@ -708,7 +708,11 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
       LAYOUTS.forEach(lay => LANGS.forEach(lang => THEMES.forEach(th => {
         const isCur = state.layout===lay && state.language===lang && state.theme===th;
         const vId = getVarId(lay, lang, th);
-        const vCfg = getCfg(lay, lang, th);
+        const vCfg = state.visualPresetMode === 'default'
+          ? makeDefCfg(lang, th)
+          : (state.visualPresetMode === 'proposed' && activeProp && activeProp.variationsConfig && activeProp.variationsConfig[vId])
+            ? activeProp.variationsConfig[vId]
+            : getCfg(lay, lang, th);
         const hasPropForVar = Boolean(activeProp && activeProp.variationsConfig && activeProp.variationsConfig[vId]);
         cards += '<div class="gallery-card '+(isCur?'active':'')+'" style="cursor:default">'
           + '<div data-var="'+lay+'|'+lang+'|'+th+'" style="cursor:pointer">'
@@ -724,8 +728,12 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
           + '</div>';
         num++;
       })));
+      const vModeLabelsG = state.language==='pl' ? [['default','Domyślna'],['proposed','Propozycja'],['personal','Osobista']]
+        : state.language==='la' ? [['default','Pristina'],['proposed','Proposita'],['personal','Propria']]
+        : [['default','Default'],['proposed','Proposed'],['personal','Personal']];
       bodyHtml = '<div class="space-between" style="margin-bottom:12px"><div><h2 class="serif" style="margin:0">'+p.gallery.title+'</h2><p class="muted" style="margin:4px 0 0">'+p.gallery.subtitle+'</p></div>'
-        + '<div class="row"><button class="btn btn-primary" id="btn-prop-all">'+(state.language==='pl'?'Propozycje':(state.language==='la'?'Proposita':'Proposed'))+'</button>'
+        + '<div class="row"><div class="seg">'+vModeLabelsG.map(([id,lbl])=>'<button data-vmode="'+id+'" class="'+(state.visualPresetMode===id?'active':'')+'">'+lbl+'</button>').join('')+'</div>'
+        + '<button class="btn btn-primary" id="btn-prop-all">'+(state.language==='pl'?'Propozycje':(state.language==='la'?'Proposita':'Proposed'))+'</button>'
         + '<button class="btn" id="btn-export-json">'+p.presets.exportAllJson+'</button>'
         + '<label class="btn" style="display:inline-flex;align-items:center">'+p.presets.importJson+'<input type="file" id="inp-import-json" accept=".json,application/json" style="display:none"/></label>'
         + '<button class="btn" id="btn-reset-all-req">'+p.presets.resetAllDefaults+'</button></div></div>'

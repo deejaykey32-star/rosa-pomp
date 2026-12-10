@@ -20,6 +20,7 @@ import {
   RosaryColorTheme,
   RosaryLanguage,
   RosaryLayoutType,
+  VisualPresetMode,
 } from '../types/rosary';
 import { COLOR_SWATCHES, LANGUAGE_PACKS } from '../data/rosaryData';
 import {
@@ -29,12 +30,15 @@ import {
   resolveBeadLabel,
 } from '../utils/rosaryGeometry';
 import { KeyboardTarget, MultilingualKeyboard } from './MultilingualKeyboard';
+import { VisualModeSwitcher } from './VisualModeSwitcher';
 
 interface VisualEditorPanelProps {
   variationNumber: number;
   language: RosaryLanguage;
   layout: RosaryLayoutType;
   theme: RosaryColorTheme;
+  visualPresetMode: VisualPresetMode;
+  onChangeVisualPresetMode: (mode: VisualPresetMode) => void;
   colors: BeadColors;
   labels: CustomLabels;
   descriptions: Record<string, BeadDescriptionOverride>;
@@ -179,6 +183,8 @@ export const VisualEditorPanel: React.FC<VisualEditorPanelProps> = ({
   language,
   layout,
   theme,
+  visualPresetMode,
+  onChangeVisualPresetMode,
   colors,
   labels,
   descriptions,
@@ -333,6 +339,11 @@ export const VisualEditorPanel: React.FC<VisualEditorPanelProps> = ({
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <VisualModeSwitcher
+            language={language}
+            mode={visualPresetMode}
+            onChangeMode={onChangeVisualPresetMode}
+          />
           <button
             type="button"
             onClick={onResetCurrentVariation}

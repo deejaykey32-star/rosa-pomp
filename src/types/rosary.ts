@@ -12,6 +12,8 @@ export type RosaryPartId = 'joyful' | 'silence' | 'luminous' | 'sorrowful' | 'gl
 
 export type PrayerMode = 'rosary' | 'chaplet';
 
+export type VisualPresetMode = 'default' | 'proposed' | 'personal';
+
 export type BeadKind =
   | 'cross'
   | 'large-intro'

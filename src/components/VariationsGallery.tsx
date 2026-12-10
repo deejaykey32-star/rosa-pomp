@@ -17,6 +17,7 @@ import {
   RosaryPresetFile,
   RosaryVariation,
   VariationConfig,
+  VisualPresetMode,
 } from '../types/rosary';
 import {
   ALL_24_VARIATIONS,
@@ -26,12 +27,15 @@ import {
 } from '../data/rosaryData';
 import { RosaryDiagram } from './RosaryDiagram';
 import { VariantLegend } from './VariantLegend';
+import { VisualModeSwitcher } from './VisualModeSwitcher';
 
 interface VariationsGalleryProps {
   activeLayout: RosaryLayoutType;
   activeLanguage: RosaryLanguage;
   activeTheme: RosaryColorTheme;
   prayerMode: PrayerMode;
+  visualPresetMode: VisualPresetMode;
+  onChangeVisualPresetMode: (mode: VisualPresetMode) => void;
   variationsConfig: Record<string, VariationConfig>;
   activeProposal: RosaryPresetFile | null;
   pdfProgress: { current: number; total: number } | null;
@@ -82,6 +86,8 @@ export const VariationsGallery: React.FC<VariationsGalleryProps> = ({
   activeLanguage,
   activeTheme,
   prayerMode,
+  visualPresetMode,
+  onChangeVisualPresetMode,
   variationsConfig,
   activeProposal,
   pdfProgress,
@@ -100,8 +106,8 @@ export const VariationsGallery: React.FC<VariationsGalleryProps> = ({
 }) => {
   const pack = LANGUAGE_PACKS[activeLanguage];
   const [layoutFilter, setLayoutFilter] = useState<'all' | RosaryLayoutType>('all');
-  const [showCustomEdits, setShowCustomEdits] = useState<boolean>(true);
   const [confirmResetAll, setConfirmResetAll] = useState<boolean>(false);
+  const usePerVariantEdits = visualPresetMode !== 'default';
 
   const visibleVariations =
     layoutFilter === 'all'
@@ -120,37 +126,18 @@ export const VariationsGallery: React.FC<VariationsGalleryProps> = ({
           </p>
         </div>
 
-        {/* Filter, per-variant preview toggle & 24-variant PDF generator */}
+        {/* Filter, Default/Proposed/Personal mode switcher & 24-variant PDF generator */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-stone-200/70 dark:bg-stone-800/80">
-            <button
-              type="button"
-              onClick={() => setShowCustomEdits(true)}
-              className={`min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                showCustomEdits
-                  ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
-              }`}
-            >
-              {pack.gallery.useCustomColorsToggle}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowCustomEdits(false)}
-              className={`min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                !showCustomEdits
-                  ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
-              }`}
-            >
-              {pack.gallery.useThemeDefaultsToggle}
-            </button>
-          </div>
+          <VisualModeSwitcher
+            language={activeLanguage}
+            mode={visualPresetMode}
+            onChangeMode={onChangeVisualPresetMode}
+          />
 
           <button
             type="button"
             onClick={() => {
-              setShowCustomEdits(true);
+              onChangeVisualPresetMode('proposed');
               onRestoreProposedAll();
             }}
             className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold border border-amber-700/60 dark:border-amber-400/60 bg-amber-50/90 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/70 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
@@ -166,7 +153,7 @@ export const VariationsGallery: React.FC<VariationsGalleryProps> = ({
           <button
             type="button"
             disabled={pdfProgress !== null}
-            onClick={() => onExportPdf(showCustomEdits)}
+            onClick={() => onExportPdf(usePerVariantEdits)}
             className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold bg-stone-900 text-stone-50 hover:bg-stone-800 dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FileText className="w-4 h-4" />
@@ -291,8 +278,13 @@ export const VariationsGallery: React.FC<VariationsGalleryProps> = ({
             variation.language,
             variation.theme
           );
+          const proposedConfig = activeProposal?.variationsConfig[variation.id];
           const activePreviewConfig =
-            showCustomEdits && savedConfig ? savedConfig : defaultConfig;
+            visualPresetMode === 'default'
+              ? defaultConfig
+              : visualPresetMode === 'proposed'
+              ? proposedConfig ?? defaultConfig
+              : savedConfig ?? defaultConfig;
           const customEditsCount = countVariantCustomizations(variation, savedConfig);
 
           const canvasBg =
@@ -386,7 +378,7 @@ export const VariationsGallery: React.FC<VariationsGalleryProps> = ({
                   <button
                     type="button"
                     disabled={pdfProgress !== null || exportingSinglePdfId !== null}
-                    onClick={() => onExportSinglePdf(variation, showCustomEdits)}
+                    onClick={() => onExportSinglePdf(variation, usePerVariantEdits)}
                     title={`PDF #${String(variation.number).padStart(2, '0')}`}
                     className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
@@ -396,7 +388,7 @@ export const VariationsGallery: React.FC<VariationsGalleryProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => onDownloadSingleHtml(variation, showCustomEdits)}
+                    onClick={() => onDownloadSingleHtml(variation, usePerVariantEdits)}
                     title={`HTML #${String(variation.number).padStart(2, '0')}`}
                     className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >

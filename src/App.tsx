@@ -29,6 +29,7 @@ import {
   RosaryPresetFile,
   RosaryVariation,
   VariationConfig,
+  VisualPresetMode,
 } from './types/rosary';
 import {
   ALL_24_VARIATIONS,
@@ -67,12 +68,11 @@ import { SilenceTimer } from './components/SilenceTimer';
 import { NovenaTracker } from './components/NovenaTracker';
 import { PrayerAudioPlayer } from './components/PrayerAudioPlayer';
 import { VariantLegend } from './components/VariantLegend';
+import { VisualModeSwitcher } from './components/VisualModeSwitcher';
 
 const STORAGE_KEY = 'rosarium_illustrated_state_v2';
 const LEGACY_STORAGE_KEY = 'rosarium_illustrated_state_v1';
 const PROPOSED_STORAGE_KEY = 'rosarium_proposed_preview_v1';
-
-type VisualPresetMode = 'default' | 'proposed' | 'personal';
 
 const VISUAL_PRESET_MODES: VisualPresetMode[] = ['default', 'proposed', 'personal'];
 
@@ -808,6 +808,26 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
+  const handleChangeVisualPresetMode = (nextMode: VisualPresetMode) => {
+    if (
+      nextMode === 'proposed' &&
+      (!activeProposal || Object.keys(activeProposal.variationsConfig).length === 0)
+    ) {
+      pendingProposalVariationIdRef.current = currentVariation.id;
+      proposedFileInputRef.current?.click();
+      return;
+    }
+    setVisualPresetMode(nextMode);
+  };
+
+  const effectiveVariationsConfig: Record<string, VariationConfig> = useMemo(() => {
+    if (visualPresetMode === 'default') return {};
+    if (visualPresetMode === 'proposed') {
+      return activeProposal?.variationsConfig ?? {};
+    }
+    return variationsConfig;
+  }, [visualPresetMode, activeProposal, variationsConfig]);
+
   const handleDownloadStandaloneHtml = () => {
     const html = buildStandaloneHtml({
       layout,
@@ -815,7 +835,7 @@ export default function App() {
       theme,
       prayerMode,
       activePart,
-      variationsConfig,
+      variationsConfig: effectiveVariationsConfig,
       novena,
     });
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
@@ -834,8 +854,8 @@ export default function App() {
     const vPack = LANGUAGE_PACKS[variation.language];
     const numStr = String(variation.number).padStart(2, '0');
     const variantCfg =
-      usePerVariantEdits && variationsConfig[variation.id]
-        ? variationsConfig[variation.id]
+      usePerVariantEdits && effectiveVariationsConfig[variation.id]
+        ? effectiveVariationsConfig[variation.id]
         : createDefaultVariationConfig(variation.language, variation.theme);
     const html = buildStandaloneHtml({
       layout: variation.layout,
@@ -867,7 +887,7 @@ export default function App() {
         uiLanguage: language,
         prayerMode,
         activeVariationId: currentVariation.id,
-        variationsConfig,
+        variationsConfig: effectiveVariationsConfig,
         usePerVariantEdits,
         onProgress: (current, total) => setPdfProgress({ current, total }),
       });
@@ -887,7 +907,7 @@ export default function App() {
         uiLanguage: language,
         prayerMode,
         activeVariationId: variation.id,
-        variationsConfig,
+        variationsConfig: effectiveVariationsConfig,
         usePerVariantEdits,
       });
     } finally {
@@ -1319,75 +1339,11 @@ export default function App() {
 
                     {/* Visual version switcher: Default / Proposed / Personal + Mystery 1..5 selector */}
                     <div className="flex flex-wrap items-center gap-2">
-                      <div
-                        className="inline-flex items-center gap-1 p-1 rounded-xl bg-stone-100 dark:bg-stone-800"
-                        role="group"
-                        aria-label={
-                          language === 'pl'
-                            ? 'Wersja wizualizacji'
-                            : language === 'la'
-                            ? 'Forma visualizationis'
-                            : 'Visualization version'
-                        }
-                      >
-                        {(
-                          [
-                            {
-                              id: 'default',
-                              label:
-                                language === 'pl'
-                                  ? 'Domyślna'
-                                  : language === 'la'
-                                  ? 'Pristina'
-                                  : 'Default',
-                            },
-                            {
-                              id: 'proposed',
-                              label:
-                                language === 'pl'
-                                  ? 'Propozycja'
-                                  : language === 'la'
-                                  ? 'Proposita'
-                                  : 'Proposed',
-                            },
-                            {
-                              id: 'personal',
-                              label:
-                                language === 'pl'
-                                  ? 'Osobista'
-                                  : language === 'la'
-                                  ? 'Propria'
-                                  : 'Personal',
-                            },
-                          ] as const
-                        ).map((opt) => {
-                          const isActive = visualPresetMode === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => {
-                                if (
-                                  opt.id === 'proposed' &&
-                                  !activeProposal?.variationsConfig[currentVariation.id]
-                                ) {
-                                  pendingProposalVariationIdRef.current = currentVariation.id;
-                                  proposedFileInputRef.current?.click();
-                                  return;
-                                }
-                                setVisualPresetMode(opt.id);
-                              }}
-                              className={`min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                                isActive
-                                  ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-amber-300 shadow-xs'
-                                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          );
-                        })}
-                      </div>
+                      <VisualModeSwitcher
+                        language={language}
+                        mode={visualPresetMode}
+                        onChangeMode={handleChangeVisualPresetMode}
+                      />
 
                       {layout !== 'circle-full' && (
                         <div className="flex items-center gap-1 p-1 rounded-lg bg-stone-100 dark:bg-stone-800">
@@ -1516,6 +1472,8 @@ export default function App() {
                         language={language}
                         layout={layout}
                         theme={theme}
+                        visualPresetMode={visualPresetMode}
+                        onChangeVisualPresetMode={handleChangeVisualPresetMode}
                         colors={colors}
                         labels={labels}
                         descriptions={descriptions}
@@ -1867,6 +1825,8 @@ export default function App() {
             activeLanguage={language}
             activeTheme={theme}
             prayerMode={prayerMode}
+            visualPresetMode={visualPresetMode}
+            onChangeVisualPresetMode={handleChangeVisualPresetMode}
             variationsConfig={variationsConfig}
             activeProposal={activeProposal}
             pdfProgress={pdfProgress}
