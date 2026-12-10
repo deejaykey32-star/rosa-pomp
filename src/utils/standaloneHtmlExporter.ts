@@ -538,10 +538,10 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
           + '<button class="btn" id="btn-timer-reset">'+p.silence.reset+'</button>'
           + '<button class="btn" id="btn-mark-part">'+p.controls.markPartDone+'</button>'
           + '</div>'
-          + '<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">'
-          + '<a class="btn" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none" href="https://www.youtube.com/live/Orc7lHFSqNY?si=AaYJYlbHHhXaXtHJ" target="_blank" rel="noopener noreferrer">'
-          + (state.language==='pl'?'▶ Otwórz wideo ciszy na YouTube':(state.language==='la'?'▶ Aperi video silentii (YouTube)':'▶ Open Silence Video on YouTube'))
-          + '</a></div></div>';
+          + '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">'
+          + '<div style="position:relative;width:100%;padding-bottom:56.25%;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#000">'
+          + '<iframe src="https://www.youtube.com/embed/Orc7lHFSqNY?rel=0" title="YouTube" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>'
+          + '</div></div></div>';
       } else {
         const mysteryIdx = state.layout === 'circle-full' ? (node.decadeIndex || 0) : (state.decadeNum - 1);
         const partKey = state.activePart === 'silence' ? 'joyful' : state.activePart;
