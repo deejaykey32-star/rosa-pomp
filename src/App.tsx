@@ -112,11 +112,23 @@ function loadLocalProposal(): RosaryPresetFile | null {
   }
 }
 
+function readThemeFromUrl(): RosaryColorTheme | null {
+  try {
+    const param = (new URLSearchParams(window.location.search).get('theme') || '').trim().toLowerCase();
+    if (param === 'dark' || param === 'nocturnal') return 'nocturnal';
+    if (param === 'light' || param === 'alabaster') return 'alabaster';
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
 function loadInitialState(): PersistedAppState {
+  const urlTheme = readThemeFromUrl();
   const fallback: PersistedAppState = {
     layout: 'circle-full',
     language: 'pl',
-    theme: 'alabaster',
+    theme: urlTheme ?? 'alabaster',
     prayerMode: 'rosary',
     activePart: 'joyful',
     variationsConfig: {},
@@ -132,9 +144,10 @@ function loadInitialState(): PersistedAppState {
           ? parsed.language
           : fallback.language;
       const theme: RosaryColorTheme =
-        parsed.theme && THEME_ORDER.includes(parsed.theme)
+        urlTheme ??
+        (parsed.theme && THEME_ORDER.includes(parsed.theme)
           ? parsed.theme
-          : fallback.theme;
+          : fallback.theme);
       const layout: RosaryLayoutType =
         parsed.layout && LAYOUT_ORDER.includes(parsed.layout)
           ? parsed.layout
@@ -203,9 +216,10 @@ function loadInitialState(): PersistedAppState {
         ? legacy.language
         : fallback.language;
     const theme: RosaryColorTheme =
-      legacy.theme && THEME_ORDER.includes(legacy.theme)
+      urlTheme ??
+      (legacy.theme && THEME_ORDER.includes(legacy.theme)
         ? legacy.theme
-        : fallback.theme;
+        : fallback.theme);
     const layout: RosaryLayoutType =
       legacy.layout && LAYOUT_ORDER.includes(legacy.layout)
         ? legacy.layout
@@ -338,6 +352,34 @@ export default function App() {
     document.documentElement.classList.toggle('dark', theme === 'nocturnal');
     document.documentElement.lang = language;
   }, [theme, language]);
+
+  // Listen for live theme synchronization from parent window (widokinaraj.pl / wnr365)
+  useEffect(() => {
+    const onMessage = (ev: MessageEvent) => {
+      const data = ev.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'DROGA365_SET_THEME' && (data.theme === 'dark' || data.theme === 'light')) {
+        const next: RosaryColorTheme = data.theme === 'dark' ? 'nocturnal' : 'alabaster';
+        setTheme((prev) => (prev === next ? prev : next));
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
+  // Notify parent iframe host when user switches theme inside rosa-pomp
+  useEffect(() => {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(
+          { type: 'ROSA_POMP_THEME_CHANGED', theme: theme === 'nocturnal' ? 'dark' : 'light' },
+          '*'
+        );
+      }
+    } catch {
+      // ignore
+    }
+  }, [theme]);
 
   // Persist all 24 independent variations locally in localStorage (zero Firebase)
   useEffect(() => {
