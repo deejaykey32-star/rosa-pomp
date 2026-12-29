@@ -573,7 +573,7 @@ export function buildStandaloneHtml(payload: ExportPayload): string {
             prayerText = p.chaplet.texts.sorrowfulPassion;
           }
         } else {
-          if (node.prayerType === 'creed') { prayerHeading = p.prayerTitles.creed; prayerText = p.prayerTexts.signOfCross + ' ' + p.prayerTexts.creed; }
+          if (node.prayerType === 'creed') { prayerHeading = p.prayerTitles.creed; prayerText = p.prayerTexts.signOfCross + ' ' + p.prayerTexts.salveRegina + ' ' + p.prayerTexts.creed; }
           else if (node.prayerType === 'our-father-intro') { prayerHeading = p.prayerTitles.ourFatherIntro; prayerText = p.prayerTexts.ourFather; }
           else if (node.prayerType === 'hail-mary-intro') { prayerHeading = p.prayerTitles.hailMaryIntro[(node.introBeadNumber||1)-1]; prayerText = p.prayerTexts.hailMary; }
           else if (node.prayerType === 'mystery-our-father') { prayerHeading = p.prayerTitles.mysteryOurFather; prayerText = p.prayerTexts.gloryBe + ' ' + p.prayerTexts.fatima + ' — ' + p.prayerTexts.ourFather; }

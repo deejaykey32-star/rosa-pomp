@@ -322,7 +322,7 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
             )}
           </button>
 
-          {/* Przycisk 2: Odtwórz wszystkie części automatycznie (+ 30 min ciszy) */}
+          {/* Przycisk 2: Odtwórz wszystkie części automatycznie (+ 33 min ciszy) */}
           {isRosaryMode && onStartPlayAll && (
             <button
               type="button"
@@ -333,8 +333,8 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
                 }`}
               title={
                 language === 'pl'
-                  ? 'Odtwarzaj automatycznie wszystkie części różańca po kolei wraz ze stoperem 30 minut ciszy'
-                  : 'Automatically play all Rosary parts in sequence including 30-minute Silence timer'
+                  ? 'Odtwarzaj automatycznie wszystkie części różańca po kolei wraz z 33 minutami modlitwy w ciszy (3 min krzyż + 59 × 30 s)'
+                  : 'Automatically play all Rosary parts in sequence including 33-minute Silence prayer'
               }
             >
               {playAllActive && isPlaying && !isPaused ? (
@@ -347,10 +347,10 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
                   <ListVideo className="w-3.5 h-3.5" />
                   <span>
                     {language === 'pl'
-                      ? 'Cała Nowenna (5 części + 30 min ciszy)'
+                      ? 'Cała Nowenna (5 części + 33 min ciszy)'
                       : language === 'la'
-                        ? 'Tota Novena (V partes + XXX min)'
-                        : 'Full Novena (5 Parts + 30m Silence)'}
+                        ? 'Tota Novena (V partes + XXXIII min)'
+                        : 'Full Novena (5 Parts + 33m Silence)'}
                   </span>
                 </>
               )}
@@ -423,10 +423,10 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
           <Music className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
           <span>
             {language === 'pl'
-              ? 'Muzyka relaksacyjna w części ciszy (30 min)'
+              ? 'Muzyka relaksacyjna w części ciszy (33 min)'
               : language === 'la'
-                ? 'Musica contemplativa in silentio (XXX min)'
-                : 'Relaxing music in Silence part (30 min)'}
+                ? 'Musica contemplativa in silentio (XXXIII min)'
+                : 'Relaxing music in Silence part (33 min)'}
           </span>
         </label>
       )}

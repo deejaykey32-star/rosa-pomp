@@ -64,7 +64,13 @@ import {
 import { RosaryDiagram } from './components/RosaryDiagram';
 import { VisualEditorPanel } from './components/VisualEditorPanel';
 import { VariationsGallery } from './components/VariationsGallery';
-import { SilenceTimer } from './components/SilenceTimer';
+import {
+  SilenceTimer,
+  SILENCE_TOTAL_STEPS,
+  getMysteryNumberForSilenceStep,
+  mapDiagramSelectionToSilenceStep,
+  mapSilenceStepToDiagram,
+} from './components/SilenceTimer';
 import { NovenaTracker } from './components/NovenaTracker';
 import { PrayerAudioPlayer } from './components/PrayerAudioPlayer';
 import { VariantLegend } from './components/VariantLegend';
@@ -279,6 +285,8 @@ export default function App() {
   const [invocationTaps, setInvocationTaps] = useState<number>(0);
   const [playAllActive, setPlayAllActive] = useState<boolean>(false);
   const [playAllAutoStartToken, setPlayAllAutoStartToken] = useState<number>(0);
+  const [silenceStep, setSilenceStep] = useState<number>(0); // 0 = Cross (3 min), 1..59 = 59 beads (30 s each)
+  const [silenceAutoStartToken, setSilenceAutoStartToken] = useState<number>(0);
   const [relaxingMusicEnabled, setRelaxingMusicEnabled] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('rosarium_silence_music_v1') === '1';
@@ -312,7 +320,20 @@ export default function App() {
   const pack = LANGUAGE_PACKS[language];
   const geometry = useMemo(() => buildRosaryGeometry(layout), [layout]);
 
-  const safeActiveIndex = Math.min(activeIndex, geometry.nodes.length - 1);
+  const isSilenceRosary = prayerMode === 'rosary' && activePart === 'silence';
+  const silenceDiagramPos = useMemo(
+    () => mapSilenceStepToDiagram(silenceStep, layout),
+    [silenceStep, layout]
+  );
+
+  const effectiveActiveIndex = isSilenceRosary
+    ? silenceDiagramPos.activeIndex
+    : activeIndex;
+  const effectiveActiveDecadeNum = isSilenceRosary
+    ? silenceDiagramPos.activeDecadeNum
+    : activeDecadeNum;
+
+  const safeActiveIndex = Math.min(effectiveActiveIndex, geometry.nodes.length - 1);
   const selectedNode: BeadNode = geometry.nodes[safeActiveIndex] ?? geometry.nodes[0];
 
   const currentVariation = useMemo(() => {
@@ -775,8 +796,20 @@ export default function App() {
   };
 
   const handleSelectBead = (node: BeadNode) => {
-    setActiveIndex(node.index);
     setShowClosingPrayer(false);
+    if (isSilenceRosary) {
+      const nextStep = mapDiagramSelectionToSilenceStep(
+        node.index,
+        effectiveActiveDecadeNum,
+        layout
+      );
+      setSilenceStep(nextStep);
+      const pos = mapSilenceStepToDiagram(nextStep, layout);
+      setActiveIndex(pos.activeIndex);
+      setActiveDecadeNum(pos.activeDecadeNum);
+      return;
+    }
+    setActiveIndex(node.index);
     if (layout === 'circle-full' && node.decadeIndex !== undefined) {
       setActiveDecadeNum(node.decadeIndex + 1);
     }
@@ -800,7 +833,10 @@ export default function App() {
     setActiveDecadeNum(1);
     setShowClosingPrayer(false);
     setInvocationTaps(0);
-    if (nextPart !== 'silence') {
+    if (nextPart === 'silence') {
+      setSilenceStep(0);
+      setSilenceAutoStartToken((t) => t + 1);
+    } else {
       setPlayAllAutoStartToken((t) => t + 1);
     }
   };
@@ -810,6 +846,7 @@ export default function App() {
     setActivePart(PART_ORDER[0]);
     setActiveIndex(0);
     setActiveDecadeNum(1);
+    setSilenceStep(0);
     setShowClosingPrayer(false);
     setInvocationTaps(0);
     setPlayAllAutoStartToken((t) => t + 1);
@@ -823,6 +860,17 @@ export default function App() {
     if (showClosingPrayer) {
       if (playAllActive && prayerMode === 'rosary') {
         advanceToNextPartInPlayAll();
+      }
+      return;
+    }
+    if (isSilenceRosary) {
+      if (silenceStep < SILENCE_TOTAL_STEPS - 1) {
+        setSilenceStep((s) => Math.min(SILENCE_TOTAL_STEPS - 1, s + 1));
+      } else if (playAllActive) {
+        advanceToNextPartInPlayAll();
+      } else {
+        setShowClosingPrayer(true);
+        setInvocationTaps(0);
       }
       return;
     }
@@ -854,6 +902,12 @@ export default function App() {
   const handleStepPrev = () => {
     if (showClosingPrayer) {
       setShowClosingPrayer(false);
+      return;
+    }
+    if (isSilenceRosary) {
+      if (silenceStep > 0) {
+        setSilenceStep((s) => Math.max(0, s - 1));
+      }
       return;
     }
     if (safeActiveIndex > 0) {
@@ -1022,7 +1076,7 @@ export default function App() {
   const effectiveMysteryIdx =
     layout === 'circle-full'
       ? selectedNode.decadeIndex ?? 0
-      : Math.min(4, Math.max(0, activeDecadeNum - 1));
+      : Math.min(4, Math.max(0, effectiveActiveDecadeNum - 1));
   const currentMystery =
     prayerMode === 'chaplet'
       ? pack.chaplet.decades[effectiveMysteryIdx]
@@ -1083,7 +1137,7 @@ export default function App() {
       case 'creed':
         return {
           title: pack.prayerTitles.creed,
-          lead: pack.prayerTexts.signOfCross,
+          lead: `${pack.prayerTexts.signOfCross}\n\n${pack.prayerTexts.salveRegina}`,
           body: pack.prayerTexts.creed,
         };
       case 'our-father-intro':
@@ -1401,6 +1455,9 @@ export default function App() {
                           setShowClosingPrayer(false);
                           setActiveIndex(0);
                           setActiveDecadeNum(1);
+                          if (partId === 'silence') {
+                            setSilenceStep(0);
+                          }
                         }}
                         className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           active
@@ -1440,27 +1497,8 @@ export default function App() {
         {/* TAB 1 & TAB 2: Interactive Diagram + Prayer Guide OR Visual Editor */}
         {(tab === 'diagram' || tab === 'editor') && (
           <>
-            {tab === 'diagram' && prayerMode === 'rosary' && activePart === 'silence' ? (
-              <SilenceTimer
-                language={language}
-                novenaDay={novena.currentDay}
-                isCompletedToday={todayCompletedParts.includes('silence')}
-                onMarkSilenceDone={() => markPartCompletedToday('silence')}
-                relaxingMusicEnabled={relaxingMusicEnabled}
-                onToggleRelaxingMusic={handleToggleRelaxingMusic}
-                autoStart={playAllActive}
-                isPlayAllActive={playAllActive}
-                onSilenceCompleted={() => {
-                  if (playAllActive) {
-                    advanceToNextPartInPlayAll();
-                  }
-                }}
-                onSkipToNextPart={() => advanceToNextPartInPlayAll()}
-                onStopPlayAll={handleStopPlayAll}
-              />
-            ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                {/* Left Stage: Interactive SVG Rosary Diagram */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                {/* Left Stage: Interactive SVG Rosary Diagram (4 layouts + 3 visual modes, including Silence part) */}
                 <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-5 sm:p-7 space-y-6">
                   <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-200/80 dark:border-stone-800 pb-4">
                     <div>
@@ -1487,12 +1525,16 @@ export default function App() {
                               key={n}
                               type="button"
                               onClick={() => {
-                                setActiveDecadeNum(n);
                                 setShowClosingPrayer(false);
+                                if (isSilenceRosary) {
+                                  setSilenceStep(5 + (n - 1) * 11);
+                                } else {
+                                  setActiveDecadeNum(n);
+                                }
                               }}
                               aria-label={`${pack.controls.decadeOfFive} ${n}`}
                               className={`w-8 h-8 rounded-md font-mono text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
-                                activeDecadeNum === n
+                                effectiveActiveDecadeNum === n
                                   ? 'bg-stone-900 text-white dark:bg-amber-500 dark:text-stone-950'
                                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
                               }`}
@@ -1515,23 +1557,39 @@ export default function App() {
                       labels={labels}
                       descriptions={descriptions}
                       activeIndex={safeActiveIndex}
-                      activeDecadeNumber={activeDecadeNum}
+                      activeDecadeNumber={effectiveActiveDecadeNum}
                       onSelectBead={handleSelectBead}
                       svgRef={svgRef}
                       centerTitle={
-                        prayerMode === 'chaplet'
+                        isSilenceRosary
+                          ? layout === 'circle-full'
+                            ? pack.parts.silence.short
+                            : `${pack.controls.decadeOfFive} ${effectiveActiveDecadeNum} / 5`
+                          : prayerMode === 'chaplet'
                           ? layout === 'circle-full'
                             ? pack.prayerModes.chaplet
-                            : `${activeDecadeNum} / 5`
+                            : `${effectiveActiveDecadeNum} / 5`
                           : layout === 'circle-full'
                           ? pack.parts[nonSilencePart].short
-                          : `${pack.controls.decadeOfFive} ${activeDecadeNum} / 5`
+                          : `${pack.controls.decadeOfFive} ${effectiveActiveDecadeNum} / 5`
                       }
                       centerSubtitle={
-                        selectedCustomDesc?.title?.trim() ||
-                        (prayerMode === 'chaplet'
-                          ? pack.chaplet.beadKinds[selectedNode.kind]
-                          : pack.beadKinds[selectedNode.kind])
+                        isSilenceRosary
+                          ? silenceStep === 0
+                            ? language === 'pl'
+                              ? 'Krzyż · 3 min'
+                              : language === 'la'
+                              ? 'Crux · 3 min'
+                              : 'Cross · 3 min'
+                            : language === 'pl'
+                            ? `Paciorek ${silenceStep} / 59`
+                            : language === 'la'
+                            ? `Granum ${silenceStep} / 59`
+                            : `Bead ${silenceStep} / 59`
+                          : selectedCustomDesc?.title?.trim() ||
+                            (prayerMode === 'chaplet'
+                              ? pack.chaplet.beadKinds[selectedNode.kind]
+                              : pack.beadKinds[selectedNode.kind])
                       }
                     />
                   </div>
@@ -1563,6 +1621,7 @@ export default function App() {
                         onClick={() => {
                           setActiveIndex(0);
                           setActiveDecadeNum(1);
+                          setSilenceStep(0);
                           setShowClosingPrayer(false);
                         }}
                         className="inline-flex items-center justify-center sm:justify-start gap-1.5 min-h-[40px] text-xs font-medium text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
@@ -1582,8 +1641,7 @@ export default function App() {
                       onSelectKind={(kind) => {
                         const match = geometry.nodes.find((n) => n.kind === kind);
                         if (match) {
-                          setActiveIndex(match.index);
-                          setShowClosingPrayer(false);
+                          handleSelectBead(match);
                         }
                       }}
                     />
@@ -1648,12 +1706,19 @@ export default function App() {
                     <div className="rounded-2xl overflow-hidden bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
                       {/* Bespoke Sacred Artwork Banner with Measured Contrast Scrim */}
                       {(() => {
-                        const bannerPart: Exclude<RosaryPartId, 'silence'> =
-                          prayerMode === 'chaplet' ? 'sorrowful' : nonSilencePart;
+                        const bannerPart: RosaryPartId =
+                          prayerMode === 'chaplet'
+                            ? 'sorrowful'
+                            : isSilenceRosary
+                            ? 'silence'
+                            : nonSilencePart;
                         const bannerLabel =
                           prayerMode === 'chaplet'
                             ? pack.chaplet.name
+                            : isSilenceRosary
+                            ? pack.parts.silence.name
                             : pack.parts[nonSilencePart].name;
+                        const silenceMysteryNum = getMysteryNumberForSilenceStep(silenceStep);
                         return (
                           <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-200 dark:bg-stone-800">
                             {!artworkError[bannerPart] ? (
@@ -1677,21 +1742,47 @@ export default function App() {
                               </div>
                             )}
                             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent flex flex-col justify-end p-5">
-                              <div className="flex items-center justify-between gap-2 text-xs text-stone-200/90">
-                                <span>
-                                  {bannerLabel} · {currentMystery.number} / 5
-                                </span>
-                                <span className="font-mono">{currentMystery.scripture}</span>
-                              </div>
-                              <h2 className="font-serif text-2xl font-semibold text-white mt-1 leading-snug">
-                                {currentMystery.number}. {currentMystery.title}
-                              </h2>
+                              {isSilenceRosary ? (
+                                <>
+                                  <div className="flex items-center justify-between gap-2 text-xs text-stone-200/90">
+                                    <span>
+                                      {bannerLabel} · {silenceMysteryNum ? `${silenceMysteryNum} / 5` : (language === 'pl' ? 'Wprowadzenie' : 'Intro')}
+                                    </span>
+                                    <span className="font-mono">33 min</span>
+                                  </div>
+                                  <h2 className="font-serif text-2xl font-semibold text-white mt-1 leading-snug">
+                                    {silenceMysteryNum
+                                      ? language === 'pl'
+                                        ? `Tajemnica ${silenceMysteryNum}`
+                                        : language === 'la'
+                                        ? `Mysterium ${silenceMysteryNum}`
+                                        : `Mystery ${silenceMysteryNum}`
+                                      : language === 'pl'
+                                      ? 'Wprowadzenie · Krzyż'
+                                      : language === 'la'
+                                      ? 'Introductio · Crux'
+                                      : 'Introduction · Cross'}
+                                  </h2>
+                                </>
+                              ) : (
+                                <>
+                                  <div className="flex items-center justify-between gap-2 text-xs text-stone-200/90">
+                                    <span>
+                                      {bannerLabel} · {currentMystery.number} / 5
+                                    </span>
+                                    <span className="font-mono">{currentMystery.scripture}</span>
+                                  </div>
+                                  <h2 className="font-serif text-2xl font-semibold text-white mt-1 leading-snug">
+                                    {currentMystery.number}. {currentMystery.title}
+                                  </h2>
+                                </>
+                              )}
                             </div>
                           </div>
                         );
                       })()}
 
-                      {/* Active Bead Prayer OR Closing Prayer + Free Online/Offline AI TTS Narrator */}
+                      {/* Active Bead Prayer OR Silence 60-bead Contemplation Panel OR Closing Prayer */}
                       <div className="p-6 space-y-5">
                         <div className="flex items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-3">
                           <span className="text-xs font-medium text-stone-500 dark:text-stone-400">
@@ -1699,6 +1790,8 @@ export default function App() {
                               ? prayerMode === 'chaplet'
                                 ? pack.chaplet.name
                                 : `${pack.novena.dayLabel} ${novena.currentDay} ${pack.novena.ofDays}`
+                              : isSilenceRosary
+                              ? `${pack.controls.beadProgress} ${silenceStep + 1} / ${SILENCE_TOTAL_STEPS}`
                               : `${pack.controls.beadProgress} ${safeActiveIndex + 1} / ${geometry.nodes.length}`}
                           </span>
                           <button
@@ -1714,6 +1807,29 @@ export default function App() {
                           </button>
                         </div>
 
+                        {isSilenceRosary && !showClosingPrayer ? (
+                          <SilenceTimer
+                            language={language}
+                            novenaDay={novena.currentDay}
+                            isCompletedToday={todayCompletedParts.includes('silence')}
+                            onMarkSilenceDone={() => markPartCompletedToday('silence')}
+                            relaxingMusicEnabled={relaxingMusicEnabled}
+                            onToggleRelaxingMusic={handleToggleRelaxingMusic}
+                            currentStep={silenceStep}
+                            onStepChange={setSilenceStep}
+                            autoStartToken={silenceAutoStartToken}
+                            isPlayAllActive={playAllActive}
+                            onStartPlayAll={handleStartPlayAll}
+                            onSilenceCompleted={() => {
+                              if (playAllActive) {
+                                advanceToNextPartInPlayAll();
+                              }
+                            }}
+                            onSkipToNextPart={() => advanceToNextPartInPlayAll()}
+                            onStopPlayAll={handleStopPlayAll}
+                          />
+                        ) : (
+                        <>
                         {/* Free Online/Offline AI TTS Narrator (Zero API key) */}
                         <PrayerAudioPlayer
                           language={language}
@@ -1728,7 +1844,7 @@ export default function App() {
                           onAdvanceNext={handleStepNext}
                           isRosaryMode={prayerMode === 'rosary'}
                           playAllActive={playAllActive}
-                          autoStartToken={playAllAutoStartToken}
+                          autoStartToken={playAllActive ? playAllAutoStartToken : 0}
                           onStartPlayAll={handleStartPlayAll}
                           onStopPlayAll={handleStopPlayAll}
                           relaxingMusicEnabled={relaxingMusicEnabled}
@@ -1925,12 +2041,13 @@ export default function App() {
                             </div>
                           </div>
                         )}
+                        </>
+                        )}
                       </div>
                     </div>
                   )}
                 </div>
               </div>
-            )}
 
             {/* Main Page Handcrafted Beaded Rosary Order & Contact Section */}
             <section

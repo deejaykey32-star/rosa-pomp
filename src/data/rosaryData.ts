@@ -176,6 +176,7 @@ export interface LanguagePack {
   };
   prayerTexts: {
     signOfCross: string;
+    salveRegina: string;
     creed: string;
     ourFather: string;
     hailMary: string;
@@ -493,7 +494,7 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
       'small-decade': 'Mały paciorek (Dziesiątka)',
     },
     prayerTitles: {
-      creed: 'Znak Krzyża i Skład Apostolski',
+      creed: 'Znak Krzyża, Witaj Królowo i Skład Apostolski',
       ourFatherIntro: 'Ojcze Nasz (Wstęp)',
       hailMaryIntro: [
         'Zdrowaś Maryjo — o przymnożenie wiary',
@@ -510,6 +511,8 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
     },
     prayerTexts: {
       signOfCross: 'W imię Ojca i Syna, i Ducha Świętego. Amen.',
+      salveRegina:
+        'Witaj, Królowo, Matko miłosierdzia, życie, słodyczy i nadziejo nasza, witaj! Do Ciebie wołamy, wygnańcy, synowie Ewy; do Ciebie wzdychamy, jęcząc i płacząc na tym łez padole. Przeto, Orędowniczko nasza, one miłosierne oczy Twoje na nas zwróć, a Jezusa, błogosławiony owoc żywota Twojego, po tym wygnaniu nam okaż. O łaskawa, o litościwa, o słodka Panno Maryjo!',
       creed:
         'Wierzę w Boga, Ojca wszechmogącego, Stworzyciela nieba i ziemi, i w Jezusa Chrystusa, Syna Jego jedynego, Pana naszego, który się począł z Ducha Świętego, narodził się z Maryi Panny, umęczon pod Ponckim Piłatem, ukrzyżowan, umarł i pogrzebion, zstąpił do piekieł, trzeciego dnia zmartwychwstał, wstąpił na niebiosa, siedzi po prawicy Boga Ojca wszechmogącego, stamtąd przyjdzie sądzić żywych i umarłych. Wierzę w Ducha Świętego, święty Kościół powszechny, świętych obcowanie, grzechów odpuszczenie, ciała zmartwychwstanie, żywot wieczny. Amen.',
       ourFather:
@@ -915,8 +918,8 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
     silence: {
       title: 'Część Ciszy — Stoper 30 minut',
       subtitle: 'Trzydzieści minut modlitwy w ciszy w duchu kontemplacji i czuwania.',
-      durationNote: 'Czas modlitwy: 30:00',
-      start: 'Rozpocznij 30 min',
+      durationNote: '33 minuty (3 min krzyż + 59 × 30 s)',
+      start: 'Rozpocznij 33 min',
       pause: 'Wstrzymaj',
       resume: 'Wznów',
       reset: 'Zeruj stoper',
@@ -1041,7 +1044,7 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
       'small-decade': 'Small Bead (Decade)',
     },
     prayerTitles: {
-      creed: 'Sign of the Cross & Apostles’ Creed',
+      creed: 'Sign of the Cross, Hail Holy Queen & Apostles’ Creed',
       ourFatherIntro: 'Our Father (Introduction)',
       hailMaryIntro: [
         'Hail Mary — for an increase in Faith',
@@ -1058,6 +1061,8 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
     },
     prayerTexts: {
       signOfCross: 'In the name of the Father, and of the Son, and of the Holy Spirit. Amen.',
+      salveRegina:
+        'Hail, Holy Queen, Mother of mercy, our life, our sweetness, and our hope. To thee do we cry, poor banished children of Eve. To thee do we send up our sighs, mourning and weeping in this valley of tears. Turn then, most gracious advocate, thine eyes of mercy toward us, and after this our exile, show unto us the blessed fruit of thy womb, Jesus. O clement, O loving, O sweet Virgin Mary.',
       creed:
         'I believe in God, the Father Almighty, Creator of heaven and earth, and in Jesus Christ, His only Son, our Lord, who was conceived by the Holy Spirit, born of the Virgin Mary, suffered under Pontius Pilate, was crucified, died and was buried; He descended into hell; on the third day He rose again from the dead; He ascended into heaven, and is seated at the right hand of God the Father Almighty; from there He will come to judge the living and the dead. I believe in the Holy Spirit, the holy catholic Church, the communion of saints, the forgiveness of sins, the resurrection of the body, and life everlasting. Amen.',
       ourFather:
@@ -1463,8 +1468,8 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
     silence: {
       title: 'Part of Silence — 30-Minute Stopwatch',
       subtitle: 'Thirty uninterrupted minutes of contemplative prayer and stillness.',
-      durationNote: 'Duration: 30:00',
-      start: 'Start 30 min',
+      durationNote: '33 minutes (3 min cross + 59 × 30 s)',
+      start: 'Start 33 min',
       pause: 'Pause',
       resume: 'Resume',
       reset: 'Reset timer',
@@ -1589,7 +1594,7 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
       'small-decade': 'Globulus Minor (Decas)',
     },
     prayerTitles: {
-      creed: 'Signum Crucis et Symbolum Apostolorum',
+      creed: 'Signum Crucis, Salve Regina et Symbolum Apostolorum',
       ourFatherIntro: 'Pater Noster (Introductio)',
       hailMaryIntro: [
         'Ave Maria — pro incremento Fidei',
@@ -1606,6 +1611,8 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
     },
     prayerTexts: {
       signOfCross: 'In nomine Patris, et Filii, et Spiritus Sancti. Amen.',
+      salveRegina:
+        'Salve, Regina, Mater misericordiae, vita, dulcedo, et spes nostra, salve. Ad te clamamus, exsules filii Hevae. Ad te suspiramus, gementes et flentes in hac lacrimarum valle. Eia, ergo, advocata nostra, illos tuos misericordes oculos ad nos converte. Et Iesum, benedictum fructum ventris tui, nobis post hoc exsilium ostende. O clemens, O pia, O dulcis Virgo Maria.',
       creed:
         'Credo in Deum Patrem omnipotentem, Creatorem caeli et terrae. Et in Iesum Christum, Filium eius unicum, Dominum nostrum, qui conceptus est de Spiritu Sancto, natus ex Maria Virgine, passus sub Pontio Pilato, crucifixus, mortuus, et sepultus, descendit ad inferos, tertia die resurrexit a mortuis, ascendit ad caelos, sedet ad dexteram Dei Patris omnipotentis, inde venturus est iudicare vivos et mortuos. Credo in Spiritum Sanctum, sanctam Ecclesiam catholicam, sanctorum communionem, remissionem peccatorum, carnis resurrectionem, vitam aeternam. Amen.',
       ourFather:
@@ -2011,8 +2018,8 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
     silence: {
       title: 'Pars Silentii — Horologium XXX Minutorum',
       subtitle: 'Triginta minuta silentii contemplativi ante Deum.',
-      durationNote: 'Tempus: 30:00',
-      start: 'Incipe XXX min',
+      durationNote: 'XXXIII minutae (III min crux + LIX × XXX s)',
+      start: 'Incipe XXXIII min',
       pause: 'Siste',
       resume: 'Perge',
       reset: 'Redde ad initium',
