@@ -1577,15 +1577,15 @@ export default function App() {
                         isSilenceRosary
                           ? silenceStep === 0
                             ? language === 'pl'
-                              ? 'Krzyż · 3 min'
+                              ? 'Krzyż · 3 min (3 lata)'
                               : language === 'la'
-                              ? 'Crux · 3 min'
-                              : 'Cross · 3 min'
+                              ? 'Crux · III min'
+                              : 'Cross · 3 min (3 yrs)'
                             : language === 'pl'
-                            ? `Paciorek ${silenceStep} / 59`
+                            ? `Paciorek ${silenceStep}/59 · 30 s`
                             : language === 'la'
-                            ? `Granum ${silenceStep} / 59`
-                            : `Bead ${silenceStep} / 59`
+                            ? `Granum ${silenceStep}/59 · 30 s`
+                            : `Bead ${silenceStep}/59 · 30 s`
                           : selectedCustomDesc?.title?.trim() ||
                             (prayerMode === 'chaplet'
                               ? pack.chaplet.beadKinds[selectedNode.kind]
@@ -1748,7 +1748,7 @@ export default function App() {
                                     <span>
                                       {bannerLabel} · {silenceMysteryNum ? `${silenceMysteryNum} / 5` : (language === 'pl' ? 'Wprowadzenie' : 'Intro')}
                                     </span>
-                                    <span className="font-mono">33 min</span>
+                                    <span className="font-mono">33 min (3 + 30)</span>
                                   </div>
                                   <h2 className="font-serif text-2xl font-semibold text-white mt-1 leading-snug">
                                     {silenceMysteryNum
@@ -1758,10 +1758,10 @@ export default function App() {
                                         ? `Mysterium ${silenceMysteryNum}`
                                         : `Mystery ${silenceMysteryNum}`
                                       : language === 'pl'
-                                      ? 'Wprowadzenie · Krzyż'
+                                      ? 'Krzyż · 3 lata działalności'
                                       : language === 'la'
-                                      ? 'Introductio · Crux'
-                                      : 'Introduction · Cross'}
+                                      ? 'Crux · III Anni Ministerii'
+                                      : 'Cross · 3 Years of Ministry'}
                                   </h2>
                                 </>
                               ) : (

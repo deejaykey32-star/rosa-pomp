@@ -360,33 +360,33 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
 
   const elementLabel = isCross
     ? language === 'pl'
-      ? 'Krzyż · 3:00'
+      ? 'Krzyż · 3:00 (3 lata działalności)'
       : language === 'la'
-      ? 'Crux · 3:00'
-      : 'Cross · 3:00'
+      ? 'Crux · 3:00 (III anni ministerii)'
+      : 'Cross · 3:00 (3 yrs of ministry)'
     : language === 'pl'
-    ? `Paciorek ${clampedStep} / 59 · 0:30`
+    ? `Paciorek ${clampedStep} / 59 · 0:30 (30 lat przygotowania)`
     : language === 'la'
-    ? `Granum ${clampedStep} / 59 · 0:30`
-    : `Bead ${clampedStep} / 59 · 0:30`;
+    ? `Granum ${clampedStep} / 59 · 0:30 (XXX anni)`
+    : `Bead ${clampedStep} / 59 · 0:30 (30 yrs preparation)`;
 
   const stageTitle = isCross
     ? language === 'pl'
-      ? 'Wprowadzenie na krzyżu (3 minuty)'
+      ? 'Krzyż · 3 minuty (3 lata działalności Jezusa)'
       : language === 'la'
-      ? 'Introductio in Cruce (III min)'
-      : 'Introduction at the Cross (3 min)'
+      ? 'Crux · III min (III anni ministerii Iesu)'
+      : 'Cross · 3 minutes (3 years of Jesus’ ministry)'
     : isIntroBead
     ? language === 'pl'
-      ? `Wprowadzenie · Paciorek ${clampedStep} z 4 (30 s)`
+      ? `Wprowadzenie · Paciorek ${clampedStep} z 4 (30 s — 30 lat przygotowywania do Misji)`
       : language === 'la'
-      ? `Introductio · Granum ${clampedStep} ex 4 (30 s)`
-      : `Introduction · Bead ${clampedStep} of 4 (30 s)`
+      ? `Introductio · Granum ${clampedStep} ex 4 (30 s — XXX anni praeparationis)`
+      : `Introduction · Bead ${clampedStep} of 4 (30 s — 30 yrs preparation)`
     : language === 'pl'
-    ? `Tajemnica ${mysteryNum} · Kontemplacja ciszy`
+    ? `Tajemnica ${mysteryNum} · 30 lat przygotowywania Jezusa do Misji`
     : language === 'la'
-    ? `Mysterium ${mysteryNum} · Contemplatio silentii`
-    : `Mystery ${mysteryNum} · Contemplation of Silence`;
+    ? `Mysterium ${mysteryNum} · XXX anni praeparationis Iesu`
+    : `Mystery ${mysteryNum} · 30 Years of Preparation for Mission`;
 
   const modeLabels: Record<SilenceAudioMode, string> =
     language === 'pl'
@@ -444,10 +444,10 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
 
         <p className="text-[11px] text-center text-stone-500 dark:text-stone-400">
           {language === 'pl'
-            ? '3 min krzyż + 59 paciorków × 30 s = 32:30 (~33 min modlitwy, ~30 min na paciorkach)'
+            ? '33 lata życia Jezusa → ~33 min: 3 min = 180 s (połowa okręgu 360° · 3 lata działalności) + 59 × 30 s (połowa minuty) ≈ 30 min (połowa godziny · 30 lat przygotowywania do Misji)'
             : language === 'la'
-            ? 'III min crux + LIX grana × XXX s = XXXII:XXX (~XXXIII min orationis)'
-            : '3 min cross + 59 beads × 30 s = 32:30 (~33 min total, ~30 min on beads)'}
+            ? 'XXXIII anni vitae Iesu → ~XXXIII min: III min = CLXXX s (dimidium circuli CCCLX° · III anni ministerii) + LIX × XXX s (dimidia minuta) ≈ XXX min (dimidia hora · XXX anni praeparationis)'
+            : '33 years of Jesus’ life → ~33 min: 3 min = 180 s (half of a 360° circle · 3 yrs ministry) + 59 × 30 s (half a minute) ≈ 30 min (half an hour · 30 yrs preparation for His Mission)'}
         </p>
 
         {/* Playback buttons */}
@@ -593,19 +593,19 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
             </p>
             <p className="text-xs italic text-amber-800 dark:text-amber-300">
               {language === 'pl'
-                ? 'Pozostań na krzyżu przez 3 minuty w modlitewnym wyciszeniu, a następnie różaniec poprowadzi Cię co 30 sekund przez wszystkie 59 paciorków.'
+                ? 'Jesteśmy w połowie czasu: 3 minuty (180 sekund — jak 180°, połowa pełnego okręgu 360°) na krzyżu symbolizują 3 lata publicznej działalności Jezusa. Następnie różaniec poprowadzi Cię co 30 sekund (połowa minuty) przez 59 paciorków (~30 minut — połowa godziny) na pamiątkę 30 lat przygotowywania Jezusa do Misji (łącznie ok. 33 minuty).'
                 : language === 'la'
-                ? 'Mane in Cruce per tres minutas in silentio; deinde rosarium te per LIX grana singulis XXX secundis ducet.'
-                : 'Rest at the Cross for 3 minutes in prayerful silence; then the rosary guides you through all 59 beads every 30 seconds.'}
+                ? 'In medio temporis sumus: III minutae (CLXXX secunda — ut CLXXX°, dimidium circuli CCCLX°) in Cruce significant III annos ministerii publici Iesu. Deinde rosarium te per LIX grana singulis XXX secundis (dimidia minuta, ~XXX min — dimidia hora) ducet in memoriam XXX annorum praeparationis ad Missionem (~XXXIII min).'
+                : 'We are in the middle of time: 3 minutes (180 seconds — like 180°, half of a 360° circle) at the Cross symbolize Jesus’ 3 years of public ministry. Then the rosary guides you every 30 seconds (half a minute) across 59 beads (~30 minutes — half an hour) recalling His 30 years of preparation for His Mission (~33 minutes total).'}
             </p>
           </div>
         ) : isIntroBead ? (
           <p className="text-sm leading-relaxed text-stone-700 dark:text-stone-300">
             {language === 'pl'
-              ? 'Wprowadzenie w ciszy (30 s na paciorek): powierz Bogu swoją wiarę, nadzieję i miłość.'
+              ? '30 sekund (połowa minuty) na paciorek — w nawiązaniu do 30 lat przygotowywania Jezusa do Misji (ok. 30 minut = połowa godziny). W ciszy powierz Bogu swoją wiarę, nadzieję i miłość.'
               : language === 'la'
-              ? 'Introductio in silentio (XXX s): commenda Deo fidem, spem et caritatem tuam.'
-              : 'Silent introduction (30 s per bead): entrust your faith, hope, and love to God.'}
+              ? 'XXX secunda (dimidia minuta) pro singulis granis — in memoriam XXX annorum praeparationis Iesu ad Missionem (~XXX min = dimidia hora). Commenda Deo fidem, spem et caritatem tuam.'
+              : '30 seconds (half a minute) per bead — recalling Jesus’ 30 years of preparation for His Mission (~30 minutes = half an hour). In silence, entrust your faith, hope, and love to God.'}
           </p>
         ) : (
           <p className="text-sm leading-relaxed text-stone-700 dark:text-stone-300">

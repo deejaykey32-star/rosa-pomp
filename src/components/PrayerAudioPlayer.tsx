@@ -333,8 +333,8 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
                 }`}
               title={
                 language === 'pl'
-                  ? 'Odtwarzaj automatycznie wszystkie części różańca po kolei wraz z 33 minutami modlitwy w ciszy (3 min krzyż + 59 × 30 s)'
-                  : 'Automatically play all Rosary parts in sequence including 33-minute Silence prayer'
+                  ? 'Odtwarzaj automatycznie wszystkie części różańca po kolei wraz z 33 minutami Tajemnic Ciszy (3 min krzyż za 3 lata działalności + 59 × 30 s za 30 lat przygotowywania Jezusa do Misji)'
+                  : 'Automatically play all Rosary parts in sequence including 33-minute Mysteries of Silence (3 min cross for 3 years of ministry + 59 × 30 s for 30 years of preparation)'
               }
             >
               {playAllActive && isPlaying && !isPaused ? (
@@ -423,10 +423,10 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
           <Music className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
           <span>
             {language === 'pl'
-              ? 'Muzyka relaksacyjna w części ciszy (33 min)'
+              ? 'Muzyka relaksacyjna w Tajemnicach Ciszy (33 min: 3 lata misji + 30 lat przygotowania)'
               : language === 'la'
-                ? 'Musica contemplativa in silentio (XXXIII min)'
-                : 'Relaxing music in Silence part (33 min)'}
+                ? 'Musica contemplativa in Mysteriis Silentii (XXXIII min: III anni ministerii + XXX anni praeparationis)'
+                : 'Relaxing music in Mysteries of Silence (33 min: 3 yrs ministry + 30 yrs preparation)'}
           </span>
         </label>
       )}
