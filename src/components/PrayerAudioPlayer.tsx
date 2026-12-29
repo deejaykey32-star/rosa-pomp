@@ -46,7 +46,9 @@ interface PrayerAudioPlayerProps {
 }
 
 const RATE_OPTIONS = [0.78, 0.9, 1.0, 1.12];
+const DEFAULT_TTS_RATE = 1.12;
 const TTS_PREFS_KEY = 'rosarium_tts_prefs_v1';
+const TTS_RATE_MIGRATION_KEY = 'rosarium_tts_rate_default_112_v1';
 
 interface SavedTtsPrefs {
   preference: TtsEnginePreference;
@@ -59,9 +61,20 @@ function loadTtsPrefs(): SavedTtsPrefs {
   try {
     const raw = window.localStorage.getItem(TTS_PREFS_KEY);
     if (!raw) {
-      return { preference: 'auto', rate: 0.9, autoAdvance: true, voiceByLang: {} };
+      return { preference: 'auto', rate: DEFAULT_TTS_RATE, autoAdvance: true, voiceByLang: {} };
     }
     const parsed = JSON.parse(raw) as Partial<SavedTtsPrefs>;
+    const migrated = window.localStorage.getItem(TTS_RATE_MIGRATION_KEY) === '1';
+    let resolvedRate =
+      typeof parsed.rate === 'number' && parsed.rate >= 0.7 && parsed.rate <= 1.25
+        ? parsed.rate
+        : DEFAULT_TTS_RATE;
+    if (!migrated) {
+      window.localStorage.setItem(TTS_RATE_MIGRATION_KEY, '1');
+      if (parsed.rate === 0.9 || typeof parsed.rate !== 'number') {
+        resolvedRate = DEFAULT_TTS_RATE;
+      }
+    }
     return {
       preference:
         parsed.preference === 'online' ||
@@ -69,15 +82,12 @@ function loadTtsPrefs(): SavedTtsPrefs {
           parsed.preference === 'auto'
           ? parsed.preference
           : 'auto',
-      rate:
-        typeof parsed.rate === 'number' && parsed.rate >= 0.7 && parsed.rate <= 1.25
-          ? parsed.rate
-          : 0.9,
+      rate: resolvedRate,
       autoAdvance: parsed.autoAdvance !== false,
       voiceByLang: parsed.voiceByLang ?? {},
     };
   } catch {
-    return { preference: 'auto', rate: 0.9, autoAdvance: true, voiceByLang: {} };
+    return { preference: 'auto', rate: DEFAULT_TTS_RATE, autoAdvance: true, voiceByLang: {} };
   }
 }
 
