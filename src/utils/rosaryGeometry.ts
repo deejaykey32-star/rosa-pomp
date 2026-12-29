@@ -30,6 +30,9 @@ const RGBA_TO_CMYK_MAP: Record<string, string> = {
   '#FF0000': '#FF00FF', // red -> magenta
   '#00FF00': '#FFFF00', // green -> yellow
   '#0000FF': '#00FFFF', // blue -> cyan
+  '#00FFFF': '#0000FF', // cyan -> blue
+  '#FFFF00': '#00FF00', // yellow -> green
+  '#FF00FF': '#FF0000', // magenta -> red
 };
 
 /**

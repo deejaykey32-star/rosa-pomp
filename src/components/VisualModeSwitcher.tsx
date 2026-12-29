@@ -40,10 +40,10 @@ export const VisualModeSwitcher: React.FC<VisualModeSwitcherProps> = ({
 
   const colorModelTitle =
     language === 'pl'
-      ? 'Model kolorów paciorków (CMYK zamienia czerwony→magenta, zielony→żółty, niebieski→cyan; bez zmiany 3 paciorków wstępu)'
+      ? 'Model kolorów paciorków (CMYK zamienia czerwony↔magenta, zielony↔żółty, niebieski↔cyan; bez zmiany 3 paciorków wstępu)'
       : language === 'la'
-      ? 'Exemplar colorum (CMYK: ruber→magenta, viridis→flavus, caeruleus→cyan; III grana introitus immutata)'
-      : 'Bead color model (CMYK maps red→magenta, green→yellow, blue→cyan; leaves the 3 intro beads unchanged)';
+      ? 'Exemplar colorum (CMYK: ruber↔magenta, viridis↔flavus, caeruleus↔cyan; III grana introitus immutata)'
+      : 'Bead color model (CMYK swaps red↔magenta, green↔yellow, blue↔cyan; leaves the 3 intro beads unchanged)';
 
   return (
     <div className="flex flex-wrap items-center gap-2">
