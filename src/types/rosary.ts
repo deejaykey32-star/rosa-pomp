@@ -14,6 +14,8 @@ export type PrayerMode = 'rosary' | 'chaplet';
 
 export type VisualPresetMode = 'default' | 'proposed' | 'personal';
 
+export type RosaryColorModel = 'rgba' | 'cmyk';
+
 export type BeadKind =
   | 'cross'
   | 'large-intro'

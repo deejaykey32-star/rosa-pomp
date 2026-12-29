@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
   PrayerMode,
+  RosaryColorModel,
   RosaryColorTheme,
   RosaryLanguage,
   RosaryLayoutType,
@@ -19,6 +20,7 @@ import {
   VariationConfig,
   VisualPresetMode,
 } from '../types/rosary';
+import { applyColorModelToVariationConfig } from '../utils/rosaryGeometry';
 import {
   ALL_24_VARIATIONS,
   createDefaultVariationConfig,
@@ -36,6 +38,8 @@ interface VariationsGalleryProps {
   prayerMode: PrayerMode;
   visualPresetMode: VisualPresetMode;
   onChangeVisualPresetMode: (mode: VisualPresetMode) => void;
+  colorModel: RosaryColorModel;
+  onChangeColorModel: (mode: RosaryColorModel) => void;
   variationsConfig: Record<string, VariationConfig>;
   activeProposal: RosaryPresetFile | null;
   pdfProgress: { current: number; total: number } | null;
@@ -88,6 +92,8 @@ export const VariationsGallery: React.FC<VariationsGalleryProps> = ({
   prayerMode,
   visualPresetMode,
   onChangeVisualPresetMode,
+  colorModel,
+  onChangeColorModel,
   variationsConfig,
   activeProposal,
   pdfProgress,
@@ -132,6 +138,8 @@ export const VariationsGallery: React.FC<VariationsGalleryProps> = ({
             language={activeLanguage}
             mode={visualPresetMode}
             onChangeMode={onChangeVisualPresetMode}
+            colorModel={colorModel}
+            onChangeColorModel={onChangeColorModel}
           />
 
           <button
@@ -279,12 +287,16 @@ export const VariationsGallery: React.FC<VariationsGalleryProps> = ({
             variation.theme
           );
           const proposedConfig = activeProposal?.variationsConfig[variation.id];
-          const activePreviewConfig =
+          const rawPreviewConfig =
             visualPresetMode === 'default'
               ? defaultConfig
               : visualPresetMode === 'proposed'
               ? proposedConfig ?? defaultConfig
               : savedConfig ?? defaultConfig;
+          const activePreviewConfig = applyColorModelToVariationConfig(
+            rawPreviewConfig,
+            colorModel
+          );
           const customEditsCount = countVariantCustomizations(variation, savedConfig);
 
           const canvasBg =

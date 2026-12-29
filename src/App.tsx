@@ -22,6 +22,7 @@ import {
   CustomLabels,
   NovenaState,
   PrayerMode,
+  RosaryColorModel,
   RosaryColorTheme,
   RosaryLanguage,
   RosaryLayoutType,
@@ -47,6 +48,7 @@ import {
 } from './data/rosaryData';
 import { BUILT_IN_PROPOSED_PRESET } from './data/proposedVisualization';
 import {
+  applyColorModelToVariationConfig,
   buildRosaryGeometry,
   sliceBeadLabel,
 } from './utils/rosaryGeometry';
@@ -66,6 +68,7 @@ import { VisualEditorPanel } from './components/VisualEditorPanel';
 import { VariationsGallery } from './components/VariationsGallery';
 import {
   SilenceTimer,
+  SILENCE_JUNCTION_STEP,
   SILENCE_TOTAL_STEPS,
   getMysteryNumberForSilenceStep,
   mapDiagramSelectionToSilenceStep,
@@ -88,6 +91,7 @@ interface PersistedAppState {
   theme: RosaryColorTheme;
   prayerMode: PrayerMode;
   visualPresetMode?: VisualPresetMode;
+  colorModel?: RosaryColorModel;
   activePart: RosaryPartId;
   variationsConfig: Record<string, VariationConfig>;
   novena: NovenaState;
@@ -173,6 +177,8 @@ function loadInitialState(): PersistedAppState {
           : Object.keys(parsed.variationsConfig ?? {}).length > 0
           ? 'personal'
           : 'default';
+      const colorModel: RosaryColorModel =
+        parsed.colorModel === 'cmyk' ? 'cmyk' : 'rgba';
 
       const sanitizedMap: Record<string, VariationConfig> = {};
       if (parsed.variationsConfig) {
@@ -193,6 +199,7 @@ function loadInitialState(): PersistedAppState {
         theme,
         prayerMode,
         visualPresetMode,
+        colorModel,
         activePart,
         variationsConfig: sanitizedMap,
         novena: parsed.novena
@@ -273,6 +280,9 @@ export default function App() {
   const [visualPresetMode, setVisualPresetMode] = useState<VisualPresetMode>(
     initial.visualPresetMode ?? 'default'
   );
+  const [colorModel, setColorModel] = useState<RosaryColorModel>(
+    initial.colorModel ?? 'rgba'
+  );
   const [activePart, setActivePart] = useState<RosaryPartId>(initial.activePart);
   const [variationsConfig, setVariationsConfig] = useState<
     Record<string, VariationConfig>
@@ -349,20 +359,16 @@ export default function App() {
 
   // Resolve the independent configuration for the currently active variation
   const activeVariationConfig: VariationConfig = useMemo(() => {
-    if (visualPresetMode === 'default') {
-      return createDefaultVariationConfig(language, theme);
-    }
-    if (visualPresetMode === 'proposed') {
-      return (
-        activeProposal?.variationsConfig[currentVariation.id] ??
-        createDefaultVariationConfig(language, theme)
-      );
-    }
-    return (
-      variationsConfig[currentVariation.id] ??
-      createDefaultVariationConfig(language, theme)
-    );
-  }, [visualPresetMode, activeProposal, variationsConfig, currentVariation.id, language, theme]);
+    const raw =
+      visualPresetMode === 'default'
+        ? createDefaultVariationConfig(language, theme)
+        : visualPresetMode === 'proposed'
+        ? activeProposal?.variationsConfig[currentVariation.id] ??
+          createDefaultVariationConfig(language, theme)
+        : variationsConfig[currentVariation.id] ??
+          createDefaultVariationConfig(language, theme);
+    return applyColorModelToVariationConfig(raw, colorModel);
+  }, [visualPresetMode, activeProposal, variationsConfig, currentVariation.id, language, theme, colorModel]);
 
   const colors = activeVariationConfig.colors;
   const labels = activeVariationConfig.labels;
@@ -410,6 +416,7 @@ export default function App() {
       theme,
       prayerMode,
       visualPresetMode,
+      colorModel,
       activePart,
       variationsConfig,
       novena,
@@ -419,7 +426,7 @@ export default function App() {
     } catch {
       // Ignore quota errors gracefully
     }
-  }, [layout, language, theme, prayerMode, visualPresetMode, activePart, variationsConfig, novena]);
+  }, [layout, language, theme, prayerMode, visualPresetMode, colorModel, activePart, variationsConfig, novena]);
 
   // Clamp activeIndex whenever layout changes
   useEffect(() => {
@@ -975,13 +982,27 @@ export default function App() {
     setVisualPresetMode(nextMode);
   };
 
-  const effectiveVariationsConfig: Record<string, VariationConfig> = useMemo(() => {
-    if (visualPresetMode === 'default') return {};
-    if (visualPresetMode === 'proposed') {
-      return activeProposal?.variationsConfig ?? {};
+  const handleChangeColorModel = (nextModel: RosaryColorModel) => {
+    setColorModel(nextModel);
+    if (visualPresetMode === 'default') {
+      setVisualPresetMode('proposed');
     }
-    return variationsConfig;
-  }, [visualPresetMode, activeProposal, variationsConfig]);
+  };
+
+  const effectiveVariationsConfig: Record<string, VariationConfig> = useMemo(() => {
+    const base =
+      visualPresetMode === 'default'
+        ? {}
+        : visualPresetMode === 'proposed'
+        ? activeProposal?.variationsConfig ?? {}
+        : variationsConfig;
+    if (colorModel !== 'cmyk') return base;
+    const mapped: Record<string, VariationConfig> = {};
+    for (const [varId, cfg] of Object.entries(base)) {
+      mapped[varId] = applyColorModelToVariationConfig(cfg, colorModel);
+    }
+    return mapped;
+  }, [visualPresetMode, activeProposal, variationsConfig, colorModel]);
 
   const handleDownloadStandaloneHtml = () => {
     const html = buildStandaloneHtml({
@@ -1516,6 +1537,8 @@ export default function App() {
                         language={language}
                         mode={visualPresetMode}
                         onChangeMode={handleChangeVisualPresetMode}
+                        colorModel={colorModel}
+                        onChangeColorModel={handleChangeColorModel}
                       />
 
                       {layout !== 'circle-full' && (
@@ -1581,11 +1604,17 @@ export default function App() {
                               : language === 'la'
                               ? 'Crux · III min'
                               : 'Cross · 3 min (3 yrs)'
+                            : silenceStep === SILENCE_JUNCTION_STEP
+                            ? language === 'pl'
+                              ? 'Łącznik · 60/60 · 30 s'
+                              : language === 'la'
+                              ? 'Coniunctio · 60/60 · 30 s'
+                              : 'Junction · 60/60 · 30 s'
                             : language === 'pl'
-                            ? `Paciorek ${silenceStep}/59 · 30 s`
+                            ? `Paciorek ${silenceStep}/60 · 30 s`
                             : language === 'la'
-                            ? `Granum ${silenceStep}/59 · 30 s`
-                            : `Bead ${silenceStep}/59 · 30 s`
+                            ? `Granum ${silenceStep}/60 · 30 s`
+                            : `Bead ${silenceStep}/60 · 30 s`
                           : selectedCustomDesc?.title?.trim() ||
                             (prayerMode === 'chaplet'
                               ? pack.chaplet.beadKinds[selectedNode.kind]
@@ -1667,6 +1696,8 @@ export default function App() {
                         theme={theme}
                         visualPresetMode={visualPresetMode}
                         onChangeVisualPresetMode={handleChangeVisualPresetMode}
+                        colorModel={colorModel}
+                        onChangeColorModel={handleChangeColorModel}
                         colors={colors}
                         labels={labels}
                         descriptions={descriptions}
@@ -1748,10 +1779,16 @@ export default function App() {
                                     <span>
                                       {bannerLabel} · {silenceMysteryNum ? `${silenceMysteryNum} / 5` : (language === 'pl' ? 'Wprowadzenie' : 'Intro')}
                                     </span>
-                                    <span className="font-mono">33 min (3 + 30)</span>
+                                    <span className="font-mono">33:00 (3 + 30)</span>
                                   </div>
                                   <h2 className="font-serif text-2xl font-semibold text-white mt-1 leading-snug">
-                                    {silenceMysteryNum
+                                    {silenceStep === SILENCE_JUNCTION_STEP
+                                      ? language === 'pl'
+                                        ? 'Łącznik · Duży paciorek'
+                                        : language === 'la'
+                                        ? 'Coniunctio · Granum Magnum'
+                                        : 'Junction · Large Bead'
+                                      : silenceMysteryNum
                                       ? language === 'pl'
                                         ? `Tajemnica ${silenceMysteryNum}`
                                         : language === 'la'
@@ -2113,6 +2150,8 @@ export default function App() {
             prayerMode={prayerMode}
             visualPresetMode={visualPresetMode}
             onChangeVisualPresetMode={handleChangeVisualPresetMode}
+            colorModel={colorModel}
+            onChangeColorModel={handleChangeColorModel}
             variationsConfig={variationsConfig}
             activeProposal={activeProposal}
             pdfProgress={pdfProgress}

@@ -17,6 +17,7 @@ import {
   BeadKind,
   BeadNode,
   CustomLabels,
+  RosaryColorModel,
   RosaryColorTheme,
   RosaryLanguage,
   RosaryLayoutType,
@@ -39,6 +40,8 @@ interface VisualEditorPanelProps {
   theme: RosaryColorTheme;
   visualPresetMode: VisualPresetMode;
   onChangeVisualPresetMode: (mode: VisualPresetMode) => void;
+  colorModel: RosaryColorModel;
+  onChangeColorModel: (mode: RosaryColorModel) => void;
   colors: BeadColors;
   labels: CustomLabels;
   descriptions: Record<string, BeadDescriptionOverride>;
@@ -185,6 +188,8 @@ export const VisualEditorPanel: React.FC<VisualEditorPanelProps> = ({
   theme,
   visualPresetMode,
   onChangeVisualPresetMode,
+  colorModel,
+  onChangeColorModel,
   colors,
   labels,
   descriptions,
@@ -343,6 +348,8 @@ export const VisualEditorPanel: React.FC<VisualEditorPanelProps> = ({
             language={language}
             mode={visualPresetMode}
             onChangeMode={onChangeVisualPresetMode}
+            colorModel={colorModel}
+            onChangeColorModel={onChangeColorModel}
           />
           <button
             type="button"

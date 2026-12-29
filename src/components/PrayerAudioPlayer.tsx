@@ -343,8 +343,8 @@ export const PrayerAudioPlayer: React.FC<PrayerAudioPlayerProps> = ({
                 }`}
               title={
                 language === 'pl'
-                  ? 'Odtwarzaj automatycznie wszystkie części różańca po kolei wraz z 33 minutami Tajemnic Ciszy (3 min krzyż za 3 lata działalności + 59 × 30 s za 30 lat przygotowywania Jezusa do Misji)'
-                  : 'Automatically play all Rosary parts in sequence including 33-minute Mysteries of Silence (3 min cross for 3 years of ministry + 59 × 30 s for 30 years of preparation)'
+                  ? 'Odtwarzaj automatycznie wszystkie części różańca po kolei wraz z dokładnie 33:00 Tajemnic Ciszy (3 min krzyż za 3 lata działalności + 59 paciorków + łącznik = 60 × 30 s za 30 lat przygotowywania Jezusa do Misji)'
+                  : 'Automatically play all Rosary parts in sequence including exact 33:00 Mysteries of Silence (3 min cross + 59 beads + junction = 60 × 30 s)'
               }
             >
               {playAllActive && isPlaying && !isPaused ? (

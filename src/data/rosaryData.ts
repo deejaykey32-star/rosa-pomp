@@ -468,7 +468,7 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
       silence: {
         name: 'Tajemnice Ciszy',
         short: 'Ciszy (33 min)',
-        subtitle: '33 min kontemplacji: 30 lat przygotowywania Jezusa do Misji (59 × 30 s) i 3 lata działalności (3 min krzyż)',
+        subtitle: 'Dokładnie 33:00: 3 min krzyż (3 lata działalności) + 59 paciorków i łącznik (60 × 30 s = 30:00 · 30 lat przygotowania)',
       },
       luminous: {
         name: 'Część Światła',
@@ -918,7 +918,7 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
     silence: {
       title: 'Tajemnice Ciszy — 33 minuty kontemplacji',
       subtitle: '33 minuty modlitwy na pamiątkę 33 lat życia Jezusa: 30 lat przygotowywania do Misji i 3 lata działalności publicznej.',
-      durationNote: '33 min (3 min krzyż = 3 lata działalności + 59 × 30 s ≈ 30 min = 30 lat przygotowywania do Misji)',
+      durationNote: 'Dokładnie 33:00 (3 min krzyż = 3 lata działalności + 59 paciorków + łącznik = 60 × 30 s = 30:00)',
       start: 'Rozpocznij 33 min',
       pause: 'Wstrzymaj',
       resume: 'Wznów',
@@ -927,8 +927,8 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
       elapsed: 'Upłynęło',
       bellOn: 'Dzwonek włączony',
       bellOff: 'Dzwonek wyciszony',
-      completedNotice: 'Ukończono 33 minuty Tajemnic Ciszy (3 lata działalności i 30 lat przygotowywania Jezusa do Misji). Możesz zapisać tę część w Nowennie Pompejańskiej.',
-      guidance: 'Jesteśmy w połowie czasu: każde 30 sekund (połowa minuty) na 59 paciorkach (~30 minut — połowa godziny) nawiązuje do 30 lat przygotowywania Jezusa do Misji w Nazarecie, a 3 minuty na krzyżu (180 sekund — jak 180°, połowa pełnego okręgu 360°) — do 3 lat Jego publicznej działalności (łącznie ok. 33 minuty). Wycisz myśli i trwaj w obecności Boga.',
+      completedNotice: 'Ukończono dokładnie 33:00 Tajemnic Ciszy (3 lata działalności i 30 lat przygotowywania Jezusa do Misji). Możesz zapisać tę część w Nowennie Pompejańskiej.',
+      guidance: 'Jesteśmy w połowie czasu: każde 30 sekund (połowa minuty) na 59 paciorkach oraz powtórnym dużym paciorku-łączniku (60 × 30 s = dokładnie 30:00 — połowa godziny) nawiązuje do 30 lat przygotowywania Jezusa do Misji w Nazarecie, a 3 minuty na krzyżu (180 sekund — jak 180°, połowa pełnego okręgu 360°) — do 3 lat Jego publicznej działalności (łącznie dokładnie 33:00). W trybie „Cisza” słychać delikatny dźwięk wyłącznie na początku i na końcu.',
     },
     novena: {
       title: 'Nowenna Pompejańska — 54 dni',
@@ -1018,7 +1018,7 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
       silence: {
         name: 'Mysteries of Silence',
         short: 'Silence (33 min)',
-        subtitle: '33 min contemplation: 30 years of Jesus’ preparation for His Mission (59 × 30 s) and 3 years of ministry (3 min cross)',
+        subtitle: 'Exactly 33:00: 3 min cross (3 yrs ministry) + 59 beads & junction (60 × 30 s = 30:00 · 30 yrs preparation)',
       },
       luminous: {
         name: 'Luminous Mysteries',
@@ -1468,7 +1468,7 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
     silence: {
       title: 'Mysteries of Silence — 33 Minutes of Contemplation',
       subtitle: '33 minutes of prayer commemorating the 33 years of Jesus’ life: 30 years of preparation for His Mission and 3 years of public ministry.',
-      durationNote: '33 min (3 min cross = 3 yrs of ministry + 59 × 30 s ≈ 30 min = 30 yrs of preparation)',
+      durationNote: 'Exactly 33:00 (3 min cross = 3 yrs ministry + 59 beads + junction = 60 × 30 s = 30:00)',
       start: 'Start 33 min',
       pause: 'Pause',
       resume: 'Resume',
@@ -1477,8 +1477,8 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
       elapsed: 'Elapsed',
       bellOn: 'Bell enabled',
       bellOff: 'Bell muted',
-      completedNotice: '33 minutes of the Mysteries of Silence completed (3 years of ministry and 30 years of Jesus’ preparation for His Mission). You may record this part in your Pompeian Novena.',
-      guidance: 'We are in the middle of time: each 30 seconds (half a minute) across 59 beads (~30 minutes — half an hour) recalls Jesus’ 30 years of preparation for His Mission in Nazareth, while 3 minutes at the Cross (180 seconds — like 180°, half of a 360° circle) recalls His 3 years of public ministry (approx. 33 minutes in total). Quiet your thoughts and remain in God’s presence.',
+      completedNotice: 'Exactly 33:00 of the Mysteries of Silence completed (3 years of ministry and 30 years of Jesus’ preparation for His Mission). You may record this part in your Pompeian Novena.',
+      guidance: 'We are in the middle of time: each 30 seconds (half a minute) across 59 beads plus the repeated large junction bead (60 × 30 s = exactly 30:00 — half an hour) recalls Jesus’ 30 years of preparation for His Mission in Nazareth, while 3 minutes at the Cross (180 seconds — like 180°, half of a 360° circle) recalls His 3 years of public ministry (exactly 33:00 in total). In “Silence” mode a gentle tone sounds only at the start and end.',
     },
     novena: {
       title: 'Pompeian Novena — 54 Days',
@@ -1568,7 +1568,7 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
       silence: {
         name: 'Mysteria Silentii',
         short: 'Silentium (XXXIII min)',
-        subtitle: 'XXXIII min: XXX anni praeparationis Iesu ad Missionem (LIX × XXX s) et III anni ministerii (III min crux)',
+        subtitle: 'Exacte XXXIII:00: III min crux (III anni) + LIX grana et coniunctio (LX × XXX s = XXX:00 · XXX anni)',
       },
       luminous: {
         name: 'Mysteria Lucis',
@@ -2018,7 +2018,7 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
     silence: {
       title: 'Mysteria Silentii — XXXIII Minutae Contemplationis',
       subtitle: 'Triginta tres minutae orationis in memoriam XXXIII annorum vitae Iesu: XXX anni praeparationis ad Missionem et III anni ministerii publici.',
-      durationNote: 'XXXIII min (III min crux = III anni ministerii + LIX × XXX s ≈ XXX min = XXX anni praeparationis)',
+      durationNote: 'Exacte XXXIII:00 (III min crux = III anni ministerii + LIX grana + coniunctio = LX × XXX s = XXX:00)',
       start: 'Incipe XXXIII min',
       pause: 'Siste',
       resume: 'Perge',
@@ -2027,8 +2027,8 @@ export const LANGUAGE_PACKS: Record<RosaryLanguage, LanguagePack> = {
       elapsed: 'Transactum',
       bellOn: 'Campanula activa',
       bellOff: 'Campanula silens',
-      completedNotice: 'XXXIII minutae Mysteriorum Silentii completae sunt (III anni ministerii et XXX anni praeparationis Iesu). Serva hanc partem in Novena.',
-      guidance: 'In medio temporis sumus: singula XXX secunda (dimidia minuta) in LIX granis (~XXX min — dimidia hora) commemorant XXX annos praeparationis Iesu ad Missionem Nazareth, et III minutae in Cruce (CLXXX secunda — ut CLXXX°, dimidium circuli CCCLX°) III annos ministerii publici (~XXXIII min). Quiesce animo et permane in praesentia Dei.',
+      completedNotice: 'Exacte XXXIII:00 Mysteriorum Silentii completa sunt (III anni ministerii et XXX anni praeparationis Iesu). Serva hanc partem in Novena.',
+      guidance: 'In medio temporis sumus: singula XXX secunda (dimidia minuta) in LIX granis et reditu ad granum magnum coniunctionis (LX × XXX s = exacte XXX:00 — dimidia hora) commemorant XXX annos praeparationis Iesu ad Missionem Nazareth, et III minutae in Cruce (CLXXX secunda — ut CLXXX°, dimidium circuli CCCLX°) III annos ministerii publici (exacte XXXIII:00). In modo „Silentium” sonitus auditur tantum in initio et in fine.',
     },
     novena: {
       title: 'Novena Pompeiana — LIV Dies',

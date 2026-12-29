@@ -1,4 +1,11 @@
-import { BeadColors, BeadNode, CustomLabels, RosaryLayoutType } from '../types/rosary';
+import {
+  BeadColors,
+  BeadNode,
+  CustomLabels,
+  RosaryColorModel,
+  RosaryLayoutType,
+  VariationConfig,
+} from '../types/rosary';
 
 export interface DiagramGeometry {
   viewBox: string;
@@ -17,6 +24,49 @@ export interface GeometryOptions {
 
 export function isTransparentColor(value?: string): boolean {
   return (value ?? '').trim().toLowerCase() === 'transparent';
+}
+
+const RGBA_TO_CMYK_MAP: Record<string, string> = {
+  '#FF0000': '#FF00FF', // red -> magenta
+  '#00FF00': '#FFFF00', // green -> yellow
+  '#0000FF': '#00FFFF', // blue -> cyan
+};
+
+/**
+ * Applies the selected color model (RGBA vs CMYK) to all non-intro beads.
+ * Intro beads (intro-large, intro-small-1..3) and the cross are intentionally left unchanged.
+ */
+export function applyColorModelToColors(
+  colors: BeadColors,
+  colorModel: RosaryColorModel
+): BeadColors {
+  if (colorModel !== 'cmyk' || !colors.byBeadId) {
+    return colors;
+  }
+  const nextByBeadId: Record<string, string> = {};
+  for (const [beadId, rawValue] of Object.entries(colors.byBeadId)) {
+    if (beadId.startsWith('intro-') || beadId === 'cross') {
+      nextByBeadId[beadId] = rawValue;
+      continue;
+    }
+    const upper = (rawValue ?? '').trim().toUpperCase();
+    nextByBeadId[beadId] = RGBA_TO_CMYK_MAP[upper] ?? rawValue;
+  }
+  return {
+    ...colors,
+    byBeadId: nextByBeadId,
+  };
+}
+
+export function applyColorModelToVariationConfig(
+  config: VariationConfig,
+  colorModel: RosaryColorModel
+): VariationConfig {
+  if (colorModel !== 'cmyk') return config;
+  return {
+    ...config,
+    colors: applyColorModelToColors(config.colors, colorModel),
+  };
 }
 
 export function resolveBeadFill(node: BeadNode, colors: BeadColors): string {

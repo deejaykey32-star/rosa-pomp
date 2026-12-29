@@ -15,11 +15,12 @@ import { RosaryLanguage, RosaryLayoutType } from '../types/rosary';
 import { LANGUAGE_PACKS } from '../data/rosaryData';
 import { relaxingMusicEngine } from '../utils/relaxingMusicEngine';
 
-export const SILENCE_TOTAL_STEPS = 60; // 1 cross + 59 beads = 60 active elements
+export const SILENCE_TOTAL_STEPS = 61; // 0 = cross (180s), 1..59 = 59 beads (30s each), 60 = repeated junction large bead (30s)
+export const SILENCE_JUNCTION_STEP = 60;
 export const SILENCE_CROSS_SECONDS = 180; // 3 minutes on the cross
-export const SILENCE_BEAD_SECONDS = 30; // 30 seconds on each of the 59 beads
+export const SILENCE_BEAD_SECONDS = 30; // 30 seconds on each of the 60 bead steps (59 + junction)
 export const SILENCE_TOTAL_SECONDS =
-  SILENCE_CROSS_SECONDS + (SILENCE_TOTAL_STEPS - 1) * SILENCE_BEAD_SECONDS; // 1950s = 32:30 (~33 min)
+  SILENCE_CROSS_SECONDS + (SILENCE_TOTAL_STEPS - 1) * SILENCE_BEAD_SECONDS; // 1980s = exactly 33:00
 
 export type SilenceAudioMode = 'music' | 'chime' | 'silent';
 
@@ -36,7 +37,7 @@ export function getRemainingTotalSeconds(step: number, stepRemaining: number): n
 }
 
 export function getMysteryNumberForSilenceStep(step: number): number | null {
-  if (step < 5) return null; // 0 = cross, 1..4 = intro beads
+  if (step < 5 || step >= SILENCE_JUNCTION_STEP) return null; // 0 = cross, 1..4 = intro beads, 60 = junction large bead
   return Math.min(5, Math.floor((step - 5) / 11) + 1);
 }
 
@@ -45,6 +46,14 @@ export function mapSilenceStepToDiagram(
   layout: RosaryLayoutType
 ): { activeIndex: number; activeDecadeNum: number } {
   const s = Math.max(0, Math.min(SILENCE_TOTAL_STEPS - 1, step));
+
+  if (s === SILENCE_JUNCTION_STEP) {
+    if (layout === 'cross-ten') {
+      return { activeIndex: 0, activeDecadeNum: 5 };
+    }
+    // node index 5 is dec-1-large (the junction large bead connecting stem and ring)
+    return { activeIndex: 5, activeDecadeNum: 5 };
+  }
 
   if (layout === 'circle-full') {
     return {
@@ -264,9 +273,8 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
       setStepRemaining(SILENCE_CROSS_SECONDS);
       setFinished(false);
       setRunning(true);
-      if (audioModeRef.current !== 'silent') {
-        playStepTone('major');
-      }
+      // Opening tone plays in ALL modes (music, chime, and silent start/end only)
+      playStepTone('major');
     }
   }, [autoStartToken]);
 
@@ -298,19 +306,21 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
           lastInternalStepRef.current = next;
           onStepChangeRef.current(next);
           if (audioModeRef.current !== 'silent') {
-            const isMajor = next === 5 || (next > 5 && (next - 5) % 11 === 0);
+            const isMajor =
+              next === 5 ||
+              next === SILENCE_JUNCTION_STEP ||
+              (next > 5 && next < SILENCE_JUNCTION_STEP && (next - 5) % 11 === 0);
             playStepTone(isMajor ? 'major' : 'minor');
           }
           return SILENCE_BEAD_SECONDS;
         }
 
-        // Completed bead 59 (element 60 / 60)
+        // Completed junction large bead (step 60 = exact 33:00)
         setRunning(false);
         setFinished(true);
         relaxingMusicEngine.stop();
-        if (audioModeRef.current !== 'silent') {
-          playStepTone('end');
-        }
+        // Closing tone plays in ALL modes (music, chime, and silent start/end only)
+        playStepTone('end');
         onMarkSilenceDoneRef.current();
         window.setTimeout(() => {
           onSilenceCompletedRef.current?.();
@@ -329,10 +339,10 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
       setStepRemaining(SILENCE_CROSS_SECONDS);
       setFinished(false);
       setRunning(true);
-      if (audioMode !== 'silent') playStepTone('major');
+      playStepTone('major');
       return;
     }
-    if (!running && clampedStep === 0 && stepRemaining === SILENCE_CROSS_SECONDS && audioMode !== 'silent') {
+    if (!running && clampedStep === 0 && stepRemaining === SILENCE_CROSS_SECONDS) {
       playStepTone('major');
     }
     setRunning((prev) => !prev);
@@ -357,6 +367,7 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
   const mysteryNum = getMysteryNumberForSilenceStep(clampedStep);
   const isCross = clampedStep === 0;
   const isIntroBead = clampedStep >= 1 && clampedStep <= 4;
+  const isJunction = clampedStep === SILENCE_JUNCTION_STEP;
 
   const elementLabel = isCross
     ? language === 'pl'
@@ -364,11 +375,17 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
       : language === 'la'
       ? 'Crux · 3:00 (III anni ministerii)'
       : 'Cross · 3:00 (3 yrs of ministry)'
+    : isJunction
+    ? language === 'pl'
+      ? 'Łącznik (duży paciorek) · 0:30 (60 / 60)'
+      : language === 'la'
+      ? 'Coniunctio (granum magnum) · 0:30 (60 / 60)'
+      : 'Junction (large bead) · 0:30 (60 / 60)'
     : language === 'pl'
-    ? `Paciorek ${clampedStep} / 59 · 0:30 (30 lat przygotowania)`
+    ? `Paciorek ${clampedStep} / 60 · 0:30 (30 lat przygotowania)`
     : language === 'la'
-    ? `Granum ${clampedStep} / 59 · 0:30 (XXX anni)`
-    : `Bead ${clampedStep} / 59 · 0:30 (30 yrs preparation)`;
+    ? `Granum ${clampedStep} / 60 · 0:30 (XXX anni)`
+    : `Bead ${clampedStep} / 60 · 0:30 (30 yrs preparation)`;
 
   const stageTitle = isCross
     ? language === 'pl'
@@ -376,6 +393,12 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
       : language === 'la'
       ? 'Crux · III min (III anni ministerii Iesu)'
       : 'Cross · 3 minutes (3 years of Jesus’ ministry)'
+    : isJunction
+    ? language === 'pl'
+      ? 'Powtórny duży paciorek (łącznik) · 30 s'
+      : language === 'la'
+      ? 'Reditus ad Granum Magnum (Coniunctio) · 30 s'
+      : 'Return to Junction Large Bead · 30 s'
     : isIntroBead
     ? language === 'pl'
       ? `Wprowadzenie · Paciorek ${clampedStep} z 4 (30 s — 30 lat przygotowywania do Misji)`
@@ -394,6 +417,25 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
       : language === 'la'
       ? { music: 'Musica', chime: 'Sonitus', silent: 'Silentium' }
       : { music: 'Music', chime: 'Sounds', silent: 'Silence' };
+
+  const modeHint: Record<SilenceAudioMode, string> =
+    language === 'pl'
+      ? {
+          music: 'Spokojna muzyka ambientowa przez dokładnie 33:00 oraz sygnał początku i końca.',
+          chime: 'Delikatne dźwięki przejścia przy każdym paciorku (większy ton na początku tajemnic i łącznika).',
+          silent: 'Całkowita cisza — delikatny dźwięk wyłącznie na początku (0:00) i na końcu (33:00).',
+        }
+      : language === 'la'
+      ? {
+          music: 'Musica contemplativa per XXXIII:00 cum sonitu in initio et in fine.',
+          chime: 'Lenis sonitus transitūs pro singulis granis.',
+          silent: 'Plenum silentium — sonitus tantum in initio (0:00) et in fine (33:00).',
+        }
+      : {
+          music: 'Peaceful ambient music for exactly 33:00 with start and end tones.',
+          chime: 'Gentle transition chimes at every bead (deeper tone at mysteries and junction).',
+          silent: 'Complete silence — a gentle tone only at the start (0:00) and end (33:00).',
+        };
 
   return (
     <div className="space-y-4">
@@ -444,10 +486,10 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
 
         <p className="text-[11px] text-center text-stone-500 dark:text-stone-400">
           {language === 'pl'
-            ? '33 lata życia Jezusa → ~33 min: 3 min = 180 s (połowa okręgu 360° · 3 lata działalności) + 59 × 30 s (połowa minuty) ≈ 30 min (połowa godziny · 30 lat przygotowywania do Misji)'
+            ? '33 lata życia Jezusa → dokładnie 33:00: 3 min = 180 s (połowa okręgu 360° · 3 lata działalności) + 59 paciorków + łącznik (60 × 30 s = dokładnie 30:00 · połowa godziny · 30 lat przygotowywania do Misji)'
             : language === 'la'
-            ? 'XXXIII anni vitae Iesu → ~XXXIII min: III min = CLXXX s (dimidium circuli CCCLX° · III anni ministerii) + LIX × XXX s (dimidia minuta) ≈ XXX min (dimidia hora · XXX anni praeparationis)'
-            : '33 years of Jesus’ life → ~33 min: 3 min = 180 s (half of a 360° circle · 3 yrs ministry) + 59 × 30 s (half a minute) ≈ 30 min (half an hour · 30 yrs preparation for His Mission)'}
+            ? 'XXXIII anni vitae Iesu → exacte XXXIII:00: III min = CLXXX s (dimidium circuli CCCLX° · III anni ministerii) + LIX grana + coniunctio (LX × XXX s = XXX:00 · dimidia hora · XXX anni praeparationis)'
+            : '33 years of Jesus’ life → exactly 33:00: 3 min = 180 s (half of a 360° circle · 3 yrs ministry) + 59 beads + junction (60 × 30 s = exactly 30:00 · half an hour · 30 yrs preparation for His Mission)'}
         </p>
 
         {/* Playback buttons */}
@@ -499,10 +541,10 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
           <div className="rounded-lg border border-amber-300/80 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/40 px-3 py-2.5 space-y-2 text-xs">
             <span className="block font-semibold text-amber-950 dark:text-amber-200">
               {language === 'pl'
-                ? 'Tryb Całej Nowenny: po 60 elementach automatycznie przejdzie do Tajemnic Światła.'
+                ? 'Tryb Całej Nowenny: po 33:00 (krzyż + 59 paciorków + łącznik) automatycznie przejdzie do Tajemnic Światła.'
                 : language === 'la'
-                ? 'Modus totius: post LX elementa ad Mysteria Lucis perget.'
-                : 'Full Novena mode: auto-advances to Luminous Mysteries after all 60 elements.'}
+                ? 'Modus totius: post XXXIII:00 (crux + LIX grana + coniunctio) ad Mysteria Lucis perget.'
+                : 'Full Novena mode: auto-advances to Luminous Mysteries after 33:00 (cross + 59 beads + junction).'}
             </span>
             <div className="flex flex-wrap items-center gap-2">
               {onSkipToNextPart && (
@@ -568,6 +610,9 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
             );
           })}
         </div>
+        <p className="text-[11px] text-center text-stone-500 dark:text-stone-400">
+          {modeHint[audioMode]}
+        </p>
       </div>
 
       {/* Contextual text for the active element */}
@@ -593,12 +638,20 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
             </p>
             <p className="text-xs italic text-amber-800 dark:text-amber-300">
               {language === 'pl'
-                ? 'Jesteśmy w połowie czasu: 3 minuty (180 sekund — jak 180°, połowa pełnego okręgu 360°) na krzyżu symbolizują 3 lata publicznej działalności Jezusa. Następnie różaniec poprowadzi Cię co 30 sekund (połowa minuty) przez 59 paciorków (~30 minut — połowa godziny) na pamiątkę 30 lat przygotowywania Jezusa do Misji (łącznie ok. 33 minuty).'
+                ? 'Jesteśmy w połowie czasu: 3 minuty (180 sekund — jak 180°, połowa pełnego okręgu 360°) na krzyżu symbolizują 3 lata publicznej działalności Jezusa. Następnie różaniec poprowadzi Cię co 30 sekund (połowa minuty) przez 59 paciorków oraz powtórny duży paciorek-łącznik (60 × 30 s = dokładnie 30:00 — połowa godziny) na pamiątkę 30 lat przygotowywania Jezusa do Misji (łącznie dokładnie 33:00).'
                 : language === 'la'
-                ? 'In medio temporis sumus: III minutae (CLXXX secunda — ut CLXXX°, dimidium circuli CCCLX°) in Cruce significant III annos ministerii publici Iesu. Deinde rosarium te per LIX grana singulis XXX secundis (dimidia minuta, ~XXX min — dimidia hora) ducet in memoriam XXX annorum praeparationis ad Missionem (~XXXIII min).'
-                : 'We are in the middle of time: 3 minutes (180 seconds — like 180°, half of a 360° circle) at the Cross symbolize Jesus’ 3 years of public ministry. Then the rosary guides you every 30 seconds (half a minute) across 59 beads (~30 minutes — half an hour) recalling His 30 years of preparation for His Mission (~33 minutes total).'}
+                ? 'In medio temporis sumus: III minutae (CLXXX secunda — ut CLXXX°, dimidium circuli CCCLX°) in Cruce significant III annos ministerii publici Iesu. Deinde rosarium te per LIX grana et reditum ad granum magnum coniunctionis singulis XXX secundis (LX × XXX s = exacte XXX:00 — dimidia hora) ducet in memoriam XXX annorum praeparationis ad Missionem (exacte XXXIII:00).'
+                : 'We are in the middle of time: 3 minutes (180 seconds — like 180°, half of a 360° circle) at the Cross symbolize Jesus’ 3 years of public ministry. Then the rosary guides you every 30 seconds (half a minute) across 59 beads plus the repeated large junction bead (60 × 30 s = exactly 30:00 — half an hour) recalling His 30 years of preparation for His Mission (exactly 33:00 total).'}
             </p>
           </div>
+        ) : isJunction ? (
+          <p className="text-sm leading-relaxed text-stone-700 dark:text-stone-300">
+            {language === 'pl'
+              ? 'Ostatnie 30 sekund (połowa minuty) przeznaczone na powtórny duży paciorek pełniący funkcję łącznika różańca — zamyka dokładnie 30:00 modlitwy na paciorkach (60 × 30 s) oraz dokładnie 33:00 całych Tajemnic Ciszy.'
+              : language === 'la'
+              ? 'Ultima XXX secunda (dimidia minuta) pro reditu ad granum magnum coniunctionis — claudunt exacte XXX:00 orationis in granis (LX × XXX s) et XXXIII:00 totorum Mysteriorum Silentii.'
+              : 'The final 30 seconds (half a minute) are reserved for returning to the large junction bead — completing exactly 30:00 on the beads (60 × 30 s) and exactly 33:00 of the entire Mysteries of Silence.'}
+          </p>
         ) : isIntroBead ? (
           <p className="text-sm leading-relaxed text-stone-700 dark:text-stone-300">
             {language === 'pl'
@@ -637,6 +690,21 @@ export const SilenceTimer: React.FC<SilenceTimerProps> = ({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => onStepChange(SILENCE_JUNCTION_STEP)}
+            className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+              isJunction
+                ? 'bg-amber-600 text-white border-amber-500'
+                : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-amber-500/50'
+            }`}
+          >
+            {language === 'pl'
+              ? 'Łącznik'
+              : language === 'la'
+              ? 'Coniunctio'
+              : 'Junction'}
+          </button>
         </div>
 
         <div className="pt-3 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between gap-2">
